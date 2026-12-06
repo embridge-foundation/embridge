@@ -92,5 +92,12 @@ The Embridge format specification lives in the main repository:
 - https://github.com/embridge-foundation/embridge
 - https://embridge.net
 
+An agent skill for Claude Code, Codex, Cursor, and other AI agents is available
+at https://www.skills.sh/embridge-foundation/embridge/embridge:
+
+```sh
+npx skills add embridge-foundation/embridge
+```
+
 This package currently ships the JavaScript reference parser and CLI from the
 repository's `tools/reference-parser/` directory.

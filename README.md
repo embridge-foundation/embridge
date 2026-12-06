@@ -1,9 +1,11 @@
 # Embridge
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![npm](https://img.shields.io/npm/v/embridge.svg)](https://www.npmjs.com/package/embridge)
 
 **Version:** 0.3.0  
 **Git repo:** https://github.com/embridge-foundation/embridge  
+**npm package:** https://www.npmjs.com/package/embridge  
+**Agent skill:** https://www.skills.sh/embridge-foundation/embridge/embridge  
 **Project website:** https://embridge.net  
 **Summary:** A markdown-based format for item/task lists for humans and AI agents.  
 **Author:** xpiu  
@@ -212,6 +214,12 @@ npx embridge validate file.md
 npx embridge to-json file.md
 npx embridge from-json file.json
 npm install --save-dev embridge
+```
+
+Give your AI agent (Claude Code, Codex, Cursor, …) the [Embridge skill](https://www.skills.sh/embridge-foundation/embridge/embridge):
+
+```sh
+npx skills add embridge-foundation/embridge
 ```
 
 ## About the core contributor
