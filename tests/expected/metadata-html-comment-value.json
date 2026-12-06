@@ -17,6 +17,7 @@
           "title": "Explain HTML comments",
           "completed": false,
           "marker": { "type": "bullet" },
+          "attachment": null,
           "fields": {
             "description": "An HTML comment looks like <!-- hidden note --> in source.",
             "id": "html001"

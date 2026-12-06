@@ -11,6 +11,7 @@
           "marker": {
             "type": "bullet"
           },
+          "attachment": null,
           "fields": {
             "description": "Longer explanation"
           },
@@ -24,6 +25,7 @@
           "marker": {
             "type": "bullet"
           },
+          "attachment": null,
           "fields": {
             "description": "Explicit value"
           },
@@ -37,6 +39,7 @@
           "marker": {
             "type": "bullet"
           },
+          "attachment": null,
           "fields": {
             "desc": "Alias value"
           },

@@ -1,0 +1,246 @@
+{
+  "documentMetadata": null,
+  "lists": [
+    {
+      "title": null,
+      "preamble": null,
+      "items": [
+        {
+          "title": "[Spec](my file.pdf)",
+          "completed": null,
+          "marker": {
+            "type": "bullet"
+          },
+          "attachment": {
+            "kind": "link",
+            "label": "Spec",
+            "destination": "my file.pdf",
+            "linkTitle": null
+          },
+          "fields": {},
+          "description": null,
+          "comments": [],
+          "subitems": []
+        },
+        {
+          "title": "[Copy](my%20file.pdf)",
+          "completed": null,
+          "marker": {
+            "type": "bullet"
+          },
+          "attachment": {
+            "kind": "link",
+            "label": "Copy",
+            "destination": "my%20file.pdf",
+            "linkTitle": null
+          },
+          "fields": {},
+          "description": null,
+          "comments": [],
+          "subitems": []
+        },
+        {
+          "title": "[Q&A](docs/q&amp;a.pdf)",
+          "completed": null,
+          "marker": {
+            "type": "bullet"
+          },
+          "attachment": {
+            "kind": "link",
+            "label": "Q&A",
+            "destination": "docs/q&amp;a.pdf",
+            "linkTitle": null
+          },
+          "fields": {},
+          "description": null,
+          "comments": [],
+          "subitems": []
+        },
+        {
+          "title": "[**Notes**](docs/a\\).pdf \"Review by Friday\")",
+          "completed": null,
+          "marker": {
+            "type": "bullet"
+          },
+          "attachment": {
+            "kind": "link",
+            "label": "**Notes**",
+            "destination": "docs/a).pdf",
+            "linkTitle": "Review by Friday"
+          },
+          "fields": {},
+          "description": null,
+          "comments": [],
+          "subitems": []
+        },
+        {
+          "title": "[Plan](x \"note: needs review\")",
+          "completed": null,
+          "marker": {
+            "type": "bullet"
+          },
+          "attachment": {
+            "kind": "link",
+            "label": "Plan",
+            "destination": "x",
+            "linkTitle": "note: needs review"
+          },
+          "fields": {},
+          "description": null,
+          "comments": [],
+          "subitems": []
+        },
+        {
+          "title": "[Plan](x)",
+          "completed": null,
+          "marker": {
+            "type": "bullet"
+          },
+          "attachment": {
+            "kind": "link",
+            "label": "Plan",
+            "destination": "x",
+            "linkTitle": null
+          },
+          "fields": {},
+          "description": null,
+          "comments": [],
+          "subitems": []
+        },
+        {
+          "title": "[Plan](x)",
+          "completed": null,
+          "marker": {
+            "type": "bullet"
+          },
+          "attachment": {
+            "kind": "link",
+            "label": "Plan",
+            "destination": "x",
+            "linkTitle": null
+          },
+          "fields": {
+            "name": "//mirror",
+            "empty": ""
+          },
+          "description": null,
+          "comments": [],
+          "subitems": []
+        },
+        {
+          "title": "[Plan](x) due: next Friday",
+          "completed": null,
+          "marker": {
+            "type": "bullet"
+          },
+          "attachment": null,
+          "fields": {},
+          "description": null,
+          "comments": [],
+          "subitems": []
+        },
+        {
+          "title": "[Plan](x 'type: link'), \"unterminated",
+          "completed": null,
+          "marker": {
+            "type": "bullet"
+          },
+          "attachment": null,
+          "fields": {},
+          "description": null,
+          "comments": [],
+          "subitems": []
+        },
+        {
+          "title": "[Plan](x)caption: value",
+          "completed": null,
+          "marker": {
+            "type": "bullet"
+          },
+          "attachment": null,
+          "fields": {},
+          "description": null,
+          "comments": [],
+          "subitems": []
+        },
+        {
+          "title": "[Plan](x) https://example.org",
+          "completed": null,
+          "marker": {
+            "type": "bullet"
+          },
+          "attachment": null,
+          "fields": {},
+          "description": null,
+          "comments": [],
+          "subitems": []
+        },
+        {
+          "title": "[Plan](x) \"notes\"",
+          "completed": null,
+          "marker": {
+            "type": "bullet"
+          },
+          "attachment": null,
+          "fields": {},
+          "description": null,
+          "comments": [],
+          "subitems": []
+        },
+        {
+          "title": "[Plan](docs/a((b)).pdf)",
+          "completed": null,
+          "marker": {
+            "type": "bullet"
+          },
+          "attachment": null,
+          "fields": {},
+          "description": null,
+          "comments": [],
+          "subitems": []
+        },
+        {
+          "title": "[Plan]()",
+          "completed": null,
+          "marker": {
+            "type": "bullet"
+          },
+          "attachment": null,
+          "fields": {},
+          "description": null,
+          "comments": [],
+          "subitems": []
+        },
+        {
+          "title": "[Plan][ref]",
+          "completed": null,
+          "marker": {
+            "type": "bullet"
+          },
+          "attachment": null,
+          "fields": {},
+          "description": null,
+          "comments": [],
+          "subitems": []
+        }
+      ]
+    }
+  ],
+  "diagnostics": [
+    {
+      "line": 8,
+      "severity": "warning",
+      "message": "malformed attachment fields: quote the multi-word value of 'due'; kept as a title"
+    },
+    {
+      "line": 9,
+      "severity": "warning",
+      "message": "malformed attachment fields: invalid closing quote for description; kept as a title"
+    },
+    {
+      "line": 10,
+      "severity": "warning",
+      "message": "malformed attachment fields: separate attachment fields from the link with whitespace or a comma; kept as a title"
+    }
+  ]
+}

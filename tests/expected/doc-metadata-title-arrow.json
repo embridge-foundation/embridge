@@ -17,6 +17,7 @@
           "title": "Review migration plan",
           "completed": false,
           "marker": { "type": "bullet" },
+          "attachment": null,
           "fields": {},
           "description": null,
           "comments": [],

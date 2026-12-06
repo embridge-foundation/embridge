@@ -17,6 +17,7 @@
           "title": "Buy apples",
           "completed": null,
           "marker": { "type": "none" },
+          "attachment": null,
           "fields": {},
           "description": "Get the organic ones",
           "comments": [
@@ -33,6 +34,7 @@
           "title": "Buy oranges",
           "completed": null,
           "marker": { "type": "none" },
+          "attachment": null,
           "fields": { "prio": "low" },
           "description": null,
           "comments": [],

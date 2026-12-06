@@ -1,8 +1,8 @@
 # Specifications for Embridge: an open source item/task list format
 
-- **Version:** 0.2.2  
-- **Last Updated:** 2026-06-23  
-- **Example output:** `embridge_output_demo_v0.2.2.md`   
+- **Version:** 0.3.0  
+- **Last Updated:** 2026-12-06  
+- **Example output:** [embridge_output_demo_v0.3.0.md](embridge_output_demo_v0.3.0.md)  
 - **Github:** https://github.com/embridge-foundation/embridge  
 - **Project website:** https://embridge.net  
 - **Author:** xpiu 
@@ -30,7 +30,7 @@
   - [Item Metadata (Optional Block)](#item-metadata-optional-block)
   - [Standard Fields (Non-exhaustive)](#standard-fields-non-exhaustive)
   - [Comments (Optional)](#comments-optional)
-  - [Attachments (Convention)](#attachments-convention)
+  - [Attachments](#attachments)
   - [List Sections (H1 Headings)](#list-sections-h1-headings)
   - [Document Metadata (HTML Comment)](#document-metadata-html-comment)
 - [Parsing](#parsing)
@@ -61,7 +61,7 @@
   - [Full-Featured File](#full-featured-file)
 - [Rendering Compatibility (Appendix)](#rendering-compatibility-appendix)
   - [1. Marker-width nesting indentation (legacy 2-space files)](#1-marker-width-nesting-indentation-legacy-2-space-files)
-  - [2. Non-indented metadata breaks list continuation](#2-non-indented-metadata-breaks-list-continuation)
+  - [2. Metadata in list paragraphs](#2-metadata-in-list-paragraphs)
   - [3. `>` repurposed from blockquotes to comments](#3--repurposed-from-blockquotes-to-comments)
 - [References](#references)
 - [License](#license)
@@ -151,10 +151,10 @@ Within round-trip-safe output, this spec still uses MUST / SHOULD / MAY (and REC
 
 Embridge files MAY declare a format version using the `format:` field in document metadata or an inline format tag. Files without a declared version are still valid Basic Embridge.
 
-When present, the version number MUST use semantic versioning in the form `v{major}.{minor}.{patch}` (for example, `v0.2.2`):
+When present, the version number MUST use semantic versioning in the form `v{major}.{minor}.{patch}` (for example, `v0.3.0`):
 
 - Patch versions, such as `v0.2.2`, contain editorial clarifications, typo fixes, examples, and narrow backwards-compatible reader-tolerance corrections that do not make previously valid files invalid.
-- Minor versions, such as `v0.3.0`, may add backward-compatible features.
+- Minor versions may add features. Before v1.0, a minor release can also change how existing text is interpreted. In v0.3.0 this affects attachment detection and literal double quotes in metadata and list titles.
 - Major versions, such as `v1.0.0`, may introduce breaking changes.
 
 Parsers MAY parse files without a declared version using their current supported Embridge version. For versioned files, parsers SHOULD attempt best-effort parsing and warn on newer minor versions, and SHOULD reject newer major versions with a clear diagnostic unless explicitly configured for best-effort import.
@@ -183,7 +183,7 @@ This example shows the typical layout of an Embridge document:
 title: {Title of document content}
 sync: {ISO 8601 timestamp}
 uuid: {document identifier, UUIDv7 recommended}
-format: Embridge v0.2.2, github.com/embridge-foundation/embridge
+format: Embridge v0.3.0, github.com/embridge-foundation/embridge
 -->
 ```
 
@@ -192,13 +192,13 @@ For minimal format identification, a single-line **inline format tag** may be us
 ```markdown
 - {Item/Task}
 
-<!-- format: Embridge v0.2.2 -->
+<!-- format: Embridge v0.3.0 -->
 ```
 
 A shorter form without the `format:` key is also valid (case-insensitive):
 
 ```markdown
-<!-- embridge v0.2.2 -->
+<!-- embridge v0.3.0 -->
 ```
 
 Notes:
@@ -216,10 +216,11 @@ The subsections below define the full validity, canonical output guidance, and r
   - metadata field lines of comma-separated `key: value` pairs, and/or
   - quoted description shorthand (`"..."`), which MAY span multiple lines until the closing `"`.
   One comma-separated metadata line is the canonical writer form; preserved multiline metadata is valid but non-canonical.
+- **Attachments (optional):** A link or image can carry fields on its item line, for example `- [Manual](manual.pdf) type: file`.
 - **Comments (optional):** Lines starting with `>` attach to the item/subitem above and MAY be threaded via `>>`, `>>>`, etc.
 - **Section metadata (optional, discouraged):** A section metadata block of field lines and/or quoted description shorthand MAY follow a list heading, before the first item; tooling SHOULD instead store canonical list-level data in document metadata.
 - **Document metadata (optional):** An HTML comment stores document-level fields for round-trip-safe output. Tooling SHOULD write it at the end of the file; parsers SHOULD also accept it at the top for reader tolerance.
-  - A single-line **inline format tag** (`<!-- format: Embridge v0.2.2 -->` or shorter `<!-- embridge v0.2.2 -->`) may be used instead for minimal format identification.
+  - A single-line **inline format tag** (`<!-- format: Embridge v0.3.0 -->` or shorter `<!-- embridge v0.3.0 -->`) may be used instead for minimal format identification.
   - Document metadata keys and the format identifier are parsed case-insensitively.
 
 ### Document Model (Informative)
@@ -229,12 +230,12 @@ Conceptually, an Embridge document is:
 - **Document**
   - **Lists** (optional; derived from `# {List Title}` headings)
     - **Items/Tasks** (a tree; nesting is based on marker indentation)
-      - **title** (required; remainder of the item line)
+      - **title** (item text; for an attachment, the link or image with its tail and any metadata-bearing tooltip removed)
       - **completed** (`true` / `false` / `null`)
       - **fields** (optional; `key: value` pairs from the item metadata)
       - **description** (optional; explicit `description:` field or shorthand `"..."`)
       - **comments** (optional; `>` lines)
-      - **attachments** (convention; subitems whose title is exactly one Markdown link or image)
+      - **attachment** (in parser JSON, `null` or an object with `kind` (`link` or `image`), `label`, `destination`, and `linkTitle` (ordinary tooltip or `null`))
 
 ### Lexical Conventions
 
@@ -333,7 +334,7 @@ An item/task is a Markdown list item: **marker** → **optional checkbox** → *
 
 **Checkbox behavior:**
 - **For humans:** Checkboxes are optional. You can write `- Buy milk` or `1. Buy milk` without a checkbox — it's valid and convenient for quick entry.
-- **For parsers/apps:** When writing items back to the file, parsers SHOULD add checkboxes (`[ ]` or `[x]`) to items and subitems that don't have them. This normalizes the format for consistent rendering and interoperability.
+- **For parsers/apps:** When writing items back to the file, parsers SHOULD add checkboxes (`[ ]` or `[x]`) to non-attachment items and subitems that don't have them. This normalizes the format for consistent rendering and interoperability.
 - Items without checkboxes are treated as `completed: null` (unchecked by default when a parser adds the checkbox).
 
 ### Nesting (Subitems/Subtasks)
@@ -431,7 +432,6 @@ status: todo, prio: high, tags: "backend, api", due: 2025-01-15, id: a1b2c3d
 - Caution: colon-shaped prose in item metadata position is captured as metadata (for example, `remember: call the client` becomes a `remember` field). To write prose instead, use description shorthand (`"..."`) or a comment line (`>`).
 - Space after colon is optional: `key: value` and `key:value` are both valid.
 - Since commas separate field pairs, any value containing a comma MUST be quoted with `"` so it stays a single value.
-- Inside a quoted value, a literal `"` is written as `""`.
 - Trailing comma is allowed but not required: `prio: high, due: 2025-01-15,` (valid).
 - Metadata indentation is optional — parsers accept both indented and non-indented.
 - Each item/task gets at most **one logical** metadata block. Parsers SHOULD accept consecutive metadata-like lines after an item/subitem and merge them into that one logical block until a boundary line is reached.
@@ -445,7 +445,7 @@ status: todo, prio: high, tags: "backend, api", due: 2025-01-15, id: a1b2c3d
 - Tooling SHOULD use `key: value` (with a single space after `:`) for readability.
 - Tooling SHOULD NOT output a space before the colon (`key : value`).
 - Tooling SHOULD quote values that contain commas, leading/trailing spaces, or `"` characters.
-- Tooling SHOULD emit metadata fields on one canonical line directly below the owning item/subitem, with fields separated by commas.
+- Except for [attachment tails](#attachments), tooling SHOULD emit metadata fields on one canonical line directly below the owning item/subitem, with fields separated by commas.
 - Tooling MAY preserve multiline metadata layout during lossless round-trips.
 - Tooling SHOULD NOT newly emit multiline metadata unless preserving source layout or improving readability for a user-facing reason.
 - A normalize operation SHOULD collapse multiline metadata to the canonical one-line form and SHOULD be idempotent: normalizing already-canonical output produces identical bytes.
@@ -471,9 +471,15 @@ Since commas separate field pairs, any value containing a comma MUST be quoted. 
 
 Parsers SHOULD automatically quote values containing commas when writing, and MUST handle quoted values when reading.
 
-**Quoting note — escaping quotes:**
+#### Quoted values
 
-Inside a quoted value, a literal double quote is represented as two double quotes (`""`). Parsers MUST unescape `""` to `"` when reading quoted values, and parsers writing quoted values SHOULD escape `"` as `""`.
+In section, item and attachment metadata, write each literal double quote once, in pairs. A quoted value opens with `"` after a field’s colon and optional whitespace, or at the start of description shorthand. It closes at the first `"` with an even number of intervening double quotes since the opening delimiter, followed by either the end of the line or a comma and then a field key (`key:`) or end of line. Ignore whitespace around the separator. Keep the enclosed text literally, including newlines in description shorthand. For example, `caption: "The "front" view", cover: true` gives the caption `The "front" view`.
+
+Readers SHOULD diagnose a quote in an unquoted value or a quoted value without a valid close. In a block, readers MAY recover an unpaired quote by accepting the first closing position regardless of parity. An invalid attachment tail follows the whole-title rule below.
+
+Writers MUST emit only values that read back exactly. An odd number of literal quotes, or a quote opening an inner pair at a closing position, can prevent this. Writers may report the problem or substitute typographic characters with notice to the author. A double prime in `24″ monitor` is ordinary text.
+
+**Compatibility.** v0.2.2 used doubled quotes as an escape. Under v0.3.0, `"She said ""hi"""` contains two quotes on each side of `hi`. Convert legacy escaping using the original version’s rules before declaring a migration.
 
 **Descriptions (as metadata):**
 
@@ -500,7 +506,7 @@ Both forms are equivalent. The shorthand can also stand alone:
 
 **Shorthand rules:**
 - Applies only when `"` is the first non-whitespace character on the metadata line.
-- The quoted value is parsed as `description:` (same escaping rules: `""` → `"`).
+- Shorthand sets the item description. Only explicitly named keys enter its fields.
 - Can be followed by other fields after a comma: `"My description", prio: high, id: abc123d`.
 - If both shorthand and explicit `description:` / `desc:` / `descr:` appear for one item/subitem, the file remains valid input. Parsers SHOULD use last-wins behavior and SHOULD emit a diagnostic when possible. Strict-validation tooling MAY treat this as an error.
 - When exporting, tooling SHOULD prefer the shorthand form for brevity (explicit `description:` / `desc:` / `descr:` are also valid).
@@ -518,7 +524,7 @@ It can include detailed notes.", prio: high, id: a1b2c3d
 - The opening `"` MUST be the first non-whitespace character on the metadata line (same as single-line shorthand).
 - All lines until the closing `"` are part of the description value.
 - Newlines are preserved literally in the parsed description.
-- Escaped quotes (`""`) work the same: `""` → `"`. Parsers MUST consume `""` pairs left-to-right before matching a closing `"`, so a trailing `"""` is unambiguously an escaped quote followed by the closing delimiter.
+- Count interior quotes across lines using [Quoted values](#quoted-values).
 - Other metadata fields follow after the closing `"` and a comma (on the same line as the closing quote).
 - Parsers track "inside open quote" state across lines until the closing `"` is found.
 
@@ -557,7 +563,7 @@ Third line wrapping up.", status: todo, prio: high, id: x1y2z3e
 
 **Reader tolerance guidance:** Readers MAY choose to treat non-conformant free-form lines as a best-effort description during import (to avoid data loss), but tooling SHOULD NOT emit that form.
 
-Because v0.2.2 accepts consecutive metadata-like lines, colon-shaped prose in metadata position is captured for as long as each line remains metadata-like:
+Because Embridge accepts consecutive metadata-like lines, colon-shaped prose in metadata position is captured for as long as each line remains metadata-like:
 
 ```markdown
 - [ ] Call the client
@@ -612,6 +618,8 @@ The fields listed here (and their aliases) are standard keys with defined semant
 The `on` field means the date an item happens or is scheduled for. It is distinct from `due`, which means a deadline, and from `created`/`date`, which means when the item was created or recorded.
 
 Date-valued fields SHOULD use ISO 8601 date strings (`YYYY-MM-DD`, e.g. `2025-01-15`) for unambiguous, machine-readable dates. However, arbitrary natural-language expressions (e.g. `tomorrow`, `next-week`, `end of Q3`, `third Tuesday of next month`) are permitted — Embridge is designed for human authoring flexibility and does not restrict the value to a closed set. Parsers and AI agents MUST be prepared to encounter free-form date text and SHOULD attempt to resolve it to an absolute date when needed; if resolution is not possible or unambiguous, the raw value SHOULD be preserved as-is.
+
+For the standard attachment fields `caption`, `cover` and `type`, see [Attachments](#attachments).
 
 **tags value shape (special rule):**
 
@@ -743,97 +751,59 @@ prio: high, id: a1b2c3d
 - **Author prefix:** The `@` prefix is REQUIRED for author detection. `> @alice: comment` → author="alice", but `> alice: comment` → content="alice: comment" (no author parsed, entire text is content). This avoids ambiguity with natural-language colons.
 - **Colon requirement:** The colon (`:`) before content is required when author or timestamp is present. Without it, the entire text is treated as content: `> @alice: comment` → author="alice", but `> @alice comment` → content="@alice comment" (no author parsed).
 
-### Attachments (Convention)
+### Attachments
 
-Embridge does not introduce a separate syntax for attachments. Instead, **attachments are represented as subitems** using standard Markdown link and image syntax.
-
-This is intentionally a *convention* (how apps/UIs interpret content), not a special Embridge token. Attachment lines are still valid list items.
-
-**Syntax (recommended forms as subitems):**
+Readers MUST recognize an attachment when the entire trimmed item title consists of one supported inline link or image and a valid ending. This applies at every depth, after any marker and optional checkbox, in either syntax mode. Preserve an existing checkbox, ignore it for attachment semantics, and do not add one during normalization. An attachment ID is optional.
 
 ```markdown
-- [ ] Parent item/task
-id: abc123d
-  - [Design spec](docs/spec.pdf)
-  - [Demo video](media/demo.mp4)
-  - [Installer](dist/app.exe)
-  - ![Screenshot](assets/login.png)
+- Inspect the pump
+  - ![Front view](photos/pump.jpg) caption: "Intake, left side", cover: true
+  - [Recording](media/run 'type: video')
+  - [Manual](<docs/pump manual.pdf> "Service guide")
+  pages: 12-18
 ```
 
-**Notes:**
-- `- [title](path)` MAY be used for **any** attachment type (including images). This keeps the format flexible for humans.
-- `- ![alt](path)` is recommended for images because many Markdown renderers display the image inline.
-
-**Recommended interpretation (UI):**
-- Checkboxes are optional in valid Embridge, so apps/tools SHOULD NOT rely on presence/absence of a checkbox to classify attachments.
-- An item/subitem MAY be interpreted as an attachment if its title, after trimming leading and trailing whitespace, is **exactly one** Markdown link (`[...](...)`) or image (`![...](...)`) matching the attachment-title regex below.
-- If an attachment item includes a checkbox, parsers/apps SHOULD still treat it as an attachment (not a subtask) and SHOULD ignore checkbox state for task completion; tooling SHOULD emit attachment items without checkboxes and SHOULD NOT add checkboxes to attachment items during normalization.
-
-**Attachment-title detection heuristic:**
-
-Tooling that implements the link-only / image-only attachment heuristic SHOULD apply this rule to the parsed item title, after removing the list marker and optional checkbox:
-
-1. Trim leading and trailing whitespace from the parsed title.
-2. Interpret the item as an attachment if and only if the trimmed title matches this regex:
+**Recognition.** Embridge’s patterns define the supported subset of inline links and images. Match the link prefix against the first pattern below. If the first pattern fails, try the v0.2.2 fallback. Validate the ending once, using the matched pattern. These patterns operate on one line. The final group captures the entire ending for validation.
 
 ```regex
-^!?\[(?:\\.|[^\]\\\n])*\]\((?:\\.|[^\)\\\n])+\)$
+^(!?)\[((?:\\.|[^\[\]\\\n]|\[(?:\\.|[^\[\]\\\n])*\])*)\]\(\s*(<(?:\\.|[^>\\\n])*>|(?:\\.|[^\s()\\\n]|\((?:\\.|[^\s()\\\n])*\))+)(?:\s+("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\((?:\\.|[^()\\\n])*\)))?\s*\)(.*)$
+^(!?)\[((?:\\.|[^\]\\\n])*)\]\(((?:\\.|[^)\\\n])+)\)(.*)$
 ```
 
-- `!?` permits either a Markdown image (`![alt](path)`) or regular link (`[title](path)`).
-- The link/image label may be empty and may contain escaped characters such as `\]`.
-- The destination MUST contain at least one character and may contain escaped characters such as `\)`.
-- The regex is anchored, so surrounding text makes the title a normal item title, not an attachment signal.
-- This regex is a deterministic heuristic, not a full CommonMark inline parser. Authors SHOULD escape literal `]` in labels and literal `)` in destinations when they need those characters inside attachment titles.
+Groups 1–3 give the image marker, label and destination. The first pattern accepts one level of balanced brackets in the label, one level of balanced parentheses in a bare destination, and an optional link title (group 4). The fallback takes the entire destination literally, including spaces, with no link title. Strip enclosing angle brackets from an angle-delimited destination and delimiters from a link title. Remove backslash escapes of ASCII punctuation from label, destination and link title. The destination MUST be nonempty. Preserve percent encoding, entities and label markup. The Markdown marker determines `kind` independently of the `type` field.
 
-Attachment detection test cases:
+| Item title | Result |
+| --- | --- |
+| `[Plan [A]](docs/a(b).pdf)` | Attachment |
+| `[Plan](my file.pdf)` | Attachment via fallback |
+| `[Plan](<docs/a((b)).pdf>)` | Attachment with literal parentheses |
+| `[Plan](docs/a((b)).pdf)` | Ordinary title |
+| `docs/a.pdf`, `[Plan][ref]`, `[Plan]()` | Ordinary titles |
+| `See [Plan](x)`, `[Plan](x) for review` | Ordinary titles |
 
-| Parsed item title | Attachment? | Notes |
-| --- | --- | --- |
-| `[Design spec](docs/spec.pdf)` | Yes | Plain link-only title |
-| `![Screenshot](assets/login.png)` | Yes | Image-only title |
-| `  [Design spec](docs/spec.pdf)  ` | Yes | Leading/trailing title whitespace is trimmed before matching |
-| `[Spec \] draft](docs/spec.pdf)` | Yes | Escaped `]` in label |
-| `[Spec](docs/spec\).pdf)` | Yes | Escaped `)` in destination |
-| `See [Design spec](docs/spec.pdf)` | No | Extra text before link |
-| `[Design spec](docs/spec.pdf) notes` | No | Extra text after link |
-| `assets/login.png` | No | Bare path is a normal title |
-| `[Design spec](docs/spec.pdf` | No | Missing closing `)` |
-| `[Spec](docs/spec).pdf)` | No | Literal `)` in destination is not escaped |
+**Fields and ownership.** Accept contributions from these locations in order. Later values win. Readers SHOULD report repeated fields or descriptions at the later occurrence, including repeats of an equal value.
 
-**Important: bare paths are just titles**
+1. An optional link title supplies metadata only if its entire unescaped text parses as one or more named fields or a shorthand description. Otherwise preserve it as a tooltip, including an empty tooltip.
+2. After the closing `)`, accept whitespace alone, a lone comma, named fields introduced by whitespace or a comma, or a shorthand description introduced by a comma. A shorthand description can precede named fields. Commas separate fields and a final comma is optional.
+3. The normal metadata block below belongs to this item. Block values can contain unquoted spaces, and a shorthand description can span lines.
 
-This is valid Embridge, but it is simply an item title (not an attachment signal):
+On the attachment line, each unquoted value MUST be one nonempty word containing no whitespace, comma or double quote and MUST NOT start with `//`. Quote other values using [Quoted values](#quoted-values). Apply this grammar to the complete tail and to link titles interpreted as metadata. Standard and custom keys use the same grammar.
 
-```markdown
-  - assets/login.png
-```
+If the ending fails, retain the **entire original title** as an ordinary item and discard all inline contributions. Readers SHOULD report the reason when the ending begins with `key:` (with or without a separator) or a comma followed by shorthand. A leading `key://` after the link or optional comma counts as prose and receives no advisory. For example, `[Plan](x) due: next week` stays a title with a warning, and `[Plan](x) due: "next week"` is an attachment.
 
-**Canonical output (tooling export/rewrite guidance):**
-- Tooling SHOULD treat attachment subitems as content, but SHOULD NOT require attachment items to have an `id`.
-- When stable syncing is a goal, tooling MAY still assign IDs to attachment subitems, but this is not required; apps MAY instead treat the attachment path/URL as the identifier.
+| Attachment field | Meaning |
+| --- | --- |
+| `caption` | Short display text. A description can hold longer notes. |
+| `cover` | `true` marks a cover for the parent item. Use `false` or omit the field otherwise. Preserve all marked siblings without a diagnostic. A single-cover view SHOULD use the first marked direct attachment in document order. |
+| `type` | Optional presentation hint. Recognize `image`, `video`, `audio`, `file` and `link`. MIME types and custom values are valid. Prefer a recognized hint over inference and preserve unknown values without a diagnostic. |
 
-**Reader tolerance (parser/import guidance):**
-- Parsers MAY detect attachments using the "link-only / image-only title" rule above.
-- If an app wants to show previews, it MAY infer media type from the link destination (e.g., `.png`, `.jpg`, `.gif`, `.mp4`) when an extension is present; if not, treat as a generic file/link.
-- Attachment subitems are still items for parse ownership. Metadata after an attachment item belongs to the attachment subitem, not to the parent:
+**Output.** Preserve ownership, link/image kind, label, destination, ordinary tooltip, description and all named fields. Source-aware editors SHOULD preserve untouched lines. For new metadata prefer a tail with one space before the first named field, or a comma before description shorthand. The recommended order is shorthand, `caption`, `cover`, `type`, standard fields, custom fields, then `id`. Keep multiline descriptions below. Normalization MUST be idempotent. Put destinations containing spaces or complex parentheses in angle brackets, or use appropriate escaping. Tools writing inline attachment fields SHOULD declare v0.3.0. A previously ordinary title such as `[Plan](x) due: Friday` now carries a field, as does a tooltip such as `"status: draft"`. For v0.2.2 readers, use a plain link with metadata below.
 
-```markdown
-- Parent
-ref: A
-  - [Spec](spec.pdf)
-caption: "API review notes"
-```
-
-Expected ownership:
-
-- `ref: A` belongs to `Parent`
-- `[Spec](spec.pdf)` is an attachment subitem
-- `caption` belongs to the attachment subitem
+**Using destinations.** Consumers resolving a local path SHOULD percent-decode it and resolve it relative to the document’s directory within host or user permissions. Preserve relative destinations when the base or access is unavailable. For previews, default to HTTP(S) and permitted relative paths. Presentation hints do not authorize execution or access.
 
 ### List Sections (H1 Headings)
 
-H1 headings (`# `) define lists/groups. The heading text is the list title.
+H1 headings (`# `) define lists/groups. The heading text is the list title. Write literal double quotes once, in pairs. Readers SHOULD diagnose an unpaired quote and MAY preserve the heading as written. Writers MUST emit only titles with paired quotes.
 
 ```markdown
 # Backlog
@@ -906,7 +876,7 @@ sync: 2025-01-15T09:00:00-05:00
 uuid: 0188b200-0000-7000-8000-000000000000
 lists: "Backlog" a1b2c3d, "In Progress" d4e5f6a, "Done" g7h8i9b
 fields: note, sprint, client
-format: Embridge v0.2.2, github.com/embridge-foundation/embridge
+format: Embridge v0.3.0, github.com/embridge-foundation/embridge
 -->
 ```
 
@@ -918,7 +888,7 @@ format: Embridge v0.2.2, github.com/embridge-foundation/embridge
 | `lists` | Optional list registry: `lists: "{List Title}" {id}, "{Title}" {id} ...`. Apps MAY use this to give list headings stable identifiers. If the same list also has an inline section `id:`, this registry ID is canonical and wins on conflict. Registry entries are matched to headings by list title, so the registry is unambiguous only when titles are unique; if multiple lists share a title, parsers SHOULD pair registry entries with same-titled headings in document order, and where that remains ambiguous SHOULD fall back to each list's inline section `id:` rather than forcing a registry ID. |
 | `syntax` | Optional syntax hints for parsing/export behavior. The key `mode` selects parsing behavior (e.g., `syntax: mode: marker` or `syntax: mode: blank-lines`) |
 | `fields` | Optional comma-separated list of custom metadata key names. Advertises additional item metadata keys for tooling, validation, and UI hints (e.g., `fields: note, sprint, client` or `fields: due-date, start-time`). Unknown item fields are still valid metadata and SHOULD be preserved even when not listed here. See "Standard Fields" for built-in standard keys. |
-| `format` | Format descriptor (required for round-trip-safe output), e.g. `Embridge v0.2.2, github.com/embridge-foundation/embridge`. The version number MUST follow the `v{major}.{minor}.{patch}` format (e.g., `v0.2.2`). See [Versioning](#versioning) for parser behavior when version differences are encountered. |
+| `format` | Format descriptor (required for round-trip-safe output), e.g. `Embridge v0.3.0, github.com/embridge-foundation/embridge`. The version number MUST follow the `v{major}.{minor}.{patch}` format (e.g., `v0.3.0`). See [Versioning](#versioning) for parser behavior when version differences are encountered. |
 
 **Reader tolerance (parser/import guidance):**
 - Parsers MUST parse known document metadata fields by key name (case-insensitively) and MUST NOT rely on field order.
@@ -943,16 +913,16 @@ format: Embridge v0.2.2, github.com/embridge-foundation/embridge
 A single-line HTML comment containing only `format:` may be used as a lightweight format identifier:
 
 ```markdown
-<!-- format: Embridge v0.2.2 -->
+<!-- format: Embridge v0.3.0 -->
 ```
 
 Parsers MUST also tolerate a shorter form that omits the `format:` key, using just the format value:
 
 ```markdown
-<!-- Embridge v0.2.2 -->
+<!-- Embridge v0.3.0 -->
 ```
 
-The shorter form (`<!-- Embridge v0.2.2 -->`) is only valid as a standalone single-line inline tag. It MUST NOT be used inside a multi-line metadata block.
+The shorter form (`<!-- Embridge v0.3.0 -->`) is only valid as a standalone single-line inline tag. It MUST NOT be used inside a multi-line metadata block.
 
 **Validity (Basic Embridge):**
 - The inline format tag is OPTIONAL.
@@ -960,7 +930,7 @@ The shorter form (`<!-- Embridge v0.2.2 -->`) is only valid as a standalone sing
 
 **Format value:**
 - The `format:` value follows the same rules as in the full metadata block (see the `format` field in the table above).
-- The repository URL portion is optional: both `Embridge v0.2.2` and `Embridge v0.2.2, github.com/embridge-foundation/embridge` are valid.
+- The repository URL portion is optional: both `Embridge v0.3.0` and `Embridge v0.3.0, github.com/embridge-foundation/embridge` are valid.
 
 **Coexistence with the full metadata block:**
 - A file MAY contain both an inline format tag and a full multi-line metadata block.
@@ -991,6 +961,8 @@ Before running the main body parser:
 5. Otherwise, use marker mode (`mode: marker` default).
 
 This bootstrap behavior is critical because syntax mode can change boundary detection rules.
+
+In either mode, apply [attachment recognition](#attachments) when creating an item, before merging the metadata below it.
 
 ### Reader (import / parse-only) — marker mode
 
@@ -1131,8 +1103,8 @@ When exporting/rewriting, tooling MAY normalize files to improve interoperabilit
    - If selected mode is `marker` and there are no additional syntax hints → omit `syntax:` from emitted metadata
    - Write metadata fields in recommended order for stable diffs: `title` → `sync` → `uuid` → `lists` → `fields` → `syntax` → `format`
 2. For items/tasks:
-   - If `id` is missing → generate an ID and write it back (recommended for syncing)
-   - If checkbox is missing → add `[ ]` (or `[x]` if completed), if the tooling chooses to normalize checkboxes
+   - For non-attachment items, if `id` is missing → generate an ID and write it back (recommended for syncing)
+   - For non-attachment items, if checkbox is missing → add `[ ]` (or `[x]` if completed), if the tooling chooses to normalize checkboxes
    - Preserve the original marker style (bullet or ordered) and the ordered number when round-tripping
    - Collapse multiline item/subitem metadata to one canonical comma-separated metadata line unless preserving source layout for a lossless round-trip.
    - Repeated scalar metadata fields SHOULD normalize to the last value, with diagnostics or import logs when possible.
@@ -1170,27 +1142,7 @@ Note: If you want to enforce 1–9 digits for ordered markers at parse-time, use
 
 Note: This regex is only used in blank-lines mode (reader step vii) for lines that did not match the marker item regex. Apply the marker item regex first; only fall through to this pattern for non-marker lines after a blank-line boundary.
 
-**Metadata pair (comma-separated, optional space after colon):**
-```regex
-([a-zA-Z][a-zA-Z0-9-]*)\s*:\s*(?:"((?:[^"]|"")*)"|([^,]+))
-```
-Note: Apply this regex to each metadata line individually (not to the raw multi-line input). The optional whitespace before `:` is reader tolerance for non-canonical `key : value`; tooling SHOULD still emit `key: value`. The unquoted branch `([^,]+)` will match to end-of-line for the last value on a line — this is expected; trim whitespace from all unquoted captures. For quoted values, unescape by replacing `""` with `"` after capture.
-
-**Description shorthand — single-line (quoted string at line start):**
-```regex
-^\s*"((?:[^"]|"")*)"\s*(?:,\s*(.*))?$
-```
-- Capture group 1: description value (unescape `""` → `"`)
-- Capture group 2: remaining metadata (if present, parse as `key: value` pairs)
-
-**Description shorthand — multiline detection (opening quote without closing):**
-```regex
-^\s*"((?:[^"]|"")*)$
-```
-- If this matches (line starts with `"` but doesn't end with `"`), begin multiline mode
-- Capture group 1: first line of description (partial)
-- Continue accumulating lines until a line contains `"` followed by optional `, metadata`
-- Multiline descriptions require stateful parsing; regex alone cannot handle the full case
+For metadata keys, match `[A-Za-z][A-Za-z0-9-]*\s*:\s*` at the current position. Scan quoted values and shorthand using [Quoted values](#quoted-values), carrying the count across lines for multiline shorthand.
 
 **List heading:**
 ```regex
@@ -1238,12 +1190,13 @@ v(\d+)\.(\d+)\.(\d+)
 - Group 2: minor version
 - Group 3: patch version
 
-**List registry pair (within `lists:` value):**
+**List registry pair.** Match at the current position, starting with the first entry. The title ends at the first quote after an even number of interior quotes that is followed by whitespace, an ID, and the next entry or end of value.
+
 ```regex
-"((?:[^"]|"")*)" \s*([^\s,]+)
+\s*"((?:[^"]|"[^"]*")*?)"\s+([^\s,"]+)\s*(?:,(?=\s*")|$)
 ```
-- Group 1: list title (unescape `""` → `"`)
-- Group 2: list ID
+
+Group 1 is the literal heading text and group 2 is the ID. For example, `lists: "Review "A"" abc123d, "Done" def456a` matches headings `Review "A"` and `Done`. Readers SHOULD diagnose malformed entries and titles without a matching heading. Such entries assign no ID. Writers MUST check that the registry reads back as the same titles and IDs. A doubled quote written for v0.2.2 now remains doubled and may prevent a match.
 
 **Document metadata (multi-line block):**
 Full document metadata blocks are parsed by line scanning, not by matching the first `-->`.
@@ -1259,13 +1212,13 @@ This line-scanning rule applies only to standalone leading/trailing HTML comment
 ```regex
 ^<!--\s*format:\s*(.+?)\s*-->$
 ```
-- Capture group 1: format value (e.g. `Embridge v0.2.2`)
+- Capture group 1: format value (e.g. `Embridge v0.3.0`)
 
 **Inline format tag (shorter form, no key):**
 ```regex
 ^<!--\s*(embridge\s+v\d+\.\d+\.\d+(?:,\s*.+?)?)\s*-->$
 ```
-- Capture group 1: format value (e.g. `embridge v0.2.2`)
+- Capture group 1: format value (e.g. `embridge v0.3.0`)
 
 Use these regexes for fast-matching inline format tags specifically. Full document metadata blocks use the boundary line-scanning rule above.
 
@@ -1305,10 +1258,10 @@ When the application writes to the `.md` file:
 8. Tooling SHOULD update `sync:` in document metadata when a sync/export is performed.
 9. Tooling SHOULD write document metadata fields in this recommended order for stable diffs: `title` → `sync` → `uuid` → `lists` → `fields` → `syntax` → `format`.
 10. Tooling MUST NOT write app-only data (colors, UI state) to markdown.
-11. Tooling SHOULD add an `id` field to any item/task missing one when stable syncing is a goal (attachment subitems MAY be excluded; see "Attachments (Convention)").
+11. Tooling SHOULD add an `id` field to any item/task missing one when stable syncing is a goal (attachment items MAY be excluded; see "Attachments").
 12. For round-trip-safe output, tooling MUST ensure item `id` values are unique within the document before export. Duplicate imported IDs SHOULD be repaired by assigning new IDs to later duplicates rather than dropping items.
 13. Tooling SHOULD collapse multiline metadata to the canonical one-line comma-separated form when normalizing, unless preserving source layout for a lossless round-trip.
-14. Tooling MAY add checkboxes (`[ ]` or `[x]`) to items/subitems that don't have one as a normalization step (recommended for consistent rendering), but SHOULD NOT add checkboxes to attachment items (see "Attachments (Convention)").
+14. Tooling MAY add checkboxes (`[ ]` or `[x]`) to items/subitems that don't have one as a normalization step (recommended for consistent rendering), but SHOULD NOT add checkboxes to attachment items (see "Attachments").
 15. When rewriting items, tooling SHOULD preserve the original marker style. If an item was authored with `1.`, export as `1.` (not `-`). Tooling MUST NOT emit leading zeros (e.g., write `1.` not `01.`).
 16. When generating or rewriting Embridge, tools MUST NOT place list IDs directly below headings. List IDs belong in document metadata via `lists:`. Inline section metadata is valid but non-canonical and should be preserved only when importing existing files for lossless round-trips. Normalize other list-level data into the document metadata block where a canonical destination exists (e.g. the `lists:` registry). Imported unknown or unsupported section/list fields SHOULD be preserved for lossless round-trips rather than dropped.
 17. Tooling SHOULD use the document metadata `lists:` registry as the canonical source for list IDs. If an imported inline section `id:` conflicts with the registry ID for the same list, the registry ID wins and the inline value SHOULD be dropped or rewritten on export.
@@ -1373,7 +1326,7 @@ List headings are recommended but not required:
 - Buy apples
 - Charge battery
 
-<!-- format: Embridge v0.2.2 -->
+<!-- format: Embridge v0.3.0 -->
 ```
 
 The shorter form (without the `format:` key) is also valid:
@@ -1382,7 +1335,7 @@ The shorter form (without the `format:` key) is also valid:
 - Buy apples
 - Charge battery
 
-<!-- embridge v0.2.2 -->
+<!-- embridge v0.3.0 -->
 ```
 
 ### Minimal Blank-Lines Mode File (Syntax Extension)
@@ -1585,7 +1538,7 @@ title: Items/Tasks
 sync: 2025-01-15T09:00:00-05:00
 uuid: 0188b200-0000-7000-8000-000000000000
 lists: "To-do" a1b2c3d
-format: Embridge v0.2.2, github.com/embridge-foundation/embridge
+format: Embridge v0.3.0, github.com/embridge-foundation/embridge
 -->
 ```
 
@@ -1628,7 +1581,7 @@ title: Project Demo
 sync: 2025-01-15T09:00:00-05:00
 uuid: 0188b200-0000-7000-8000-000000000000
 lists: "Backlog" k3m9p2a, "To-do" q7w2e1b, "In Progress" z8x4c3d, "Done" r5t6y7e
-format: Embridge v0.2.2, github.com/embridge-foundation/embridge
+format: Embridge v0.3.0, github.com/embridge-foundation/embridge
 -->
 ```
 
@@ -1652,22 +1605,9 @@ Conforming Embridge writers indent each child to its parent's content column (`-
 
 **Impact:** Files produced by conforming tooling are CommonMark-compatible for nesting. Only legacy files with multi-digit ordered parents at insufficient indent may render nesting incorrectly.
 
-### 2. Non-indented metadata breaks list continuation
+### 2. Metadata in list paragraphs
 
-Embridge metadata lines (e.g., `prio: high, id: abc123d`) follow an item line without requiring indentation. In CommonMark, continuation content must be indented to the content column to remain part of the list item. A bare, non-indented line breaks the list.
-
-```markdown
-- [ ] Fix the login bug
-prio: high, id: abc123d
-- [ ] Next task
-```
-
-| Viewer | Interpretation |
-|---|---|
-| **Embridge** | `prio: high, id: abc123d` is metadata belonging to `Fix the login bug` |
-| **CommonMark** | `prio: high, id: abc123d` is a paragraph that terminates the list; `Next task` starts a new list |
-
-**Impact:** Metadata lines render as free-standing paragraphs that visually break lists in Markdown viewers. The data is still visible, but the list structure is interrupted.
+In CommonMark, a plain metadata line immediately after item text can continue the same list-item paragraph. A blank line or a new block can change the rendering. Attachment tail fields are visible text after the link. Fields in a Markdown link title may appear as a tooltip.
 
 ### 3. `>` repurposed from blockquotes to comments
 

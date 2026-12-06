@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Version:** 0.2.2  
+**Version:** 0.3.0  
 **Git repo:** https://github.com/embridge-foundation/embridge  
 **Project website:** https://embridge.net  
 **Summary:** A markdown-based format for item/task lists for humans and AI agents.  
@@ -88,7 +88,7 @@ title: Example Project
 sync: 2025-01-15T09:00:00-05:00
 uuid: 0188b200-0000-7000-8000-000000000000
 lists: "To-do" l1st01a, "Done" l1st02b
-format: Embridge v0.2.2, github.com/embridge-foundation/embridge
+format: Embridge v0.3.0, github.com/embridge-foundation/embridge
 -->
 ```
 
@@ -152,7 +152,7 @@ syntax: mode: blank-lines
 2. **Items/tasks** are markdown list items using either bullet (`- [ ]`, `- [x]`, or just `-`) or ordered (`1. [ ]`, `2. [x]`, or just `1.`) markers
 3. **Item metadata** sits directly below an item as comma-separated `key: value` pairs; one line is canonical, and consecutive metadata-like lines are valid reader input
 4. **Subitems/subtasks** use deeper-indented markers; writers indent children to the parent marker width
-5. **Attachments** are represented as subitems whose title is a Markdown link/image (`  - [Spec](docs/spec.pdf)`, `  - ![Screenshot](assets/login.png)`)
+5. **Attachments** use inline links or images at any item depth. Add optional fields on the same line, for example `- ![Screenshot](assets/login.png) caption: "Login screen", cover: true`.
 6. **Document metadata** lives in an HTML comment at the end; parsers tolerate it at the top, but tooling SHOULD NOT emit it there
    - Apps/agents maintain fields like `title:`, `lists:`, and `format:` there (humans usually don't)
    - When generating or rewriting Embridge, tools MUST NOT place list IDs directly below headings. List IDs belong in document metadata via `lists:`. Inline section metadata is valid but non-canonical and should be preserved only when importing existing files for lossless round-trips.
@@ -174,7 +174,7 @@ Embridge uses the same Markdown surface, but treats **task lists as a portable i
 3. **Standard fields** - `status`, `prio`, `tags`, `assignee`, `due`, `id`, etc. have defined semantics; unknown custom fields are preserved.
 4. **Per-item comments** - `>` lines with optional `@author [timestamp]` and `>>` replies. GFM/YAML have no item-level equivalent.
 5. **Named lists** - `# To-do`, `# In Progress`, `# Done` sections are first-class; no YAML arrays or file-per-column.
-6. **Nesting and attachments** - Subitems via ordinary indentation; attachments as link/image subitems, with shared round-trip rules.
+6. **Nesting and attachments** - Subitems via ordinary indentation; attachments as link/image items, with shared round-trip rules.
 7. **A spec and reference tooling** - One defined format with writer rules, lossless round-trips, and validation - not a stack of conventions.
 
 GFM + YAML is lighter for notes with a few tasks. Choose Embridge when the `.md` file is the **source of truth for tasks across humans, agents, and apps**.
@@ -243,7 +243,7 @@ Keep upcoming release notes in `CHANGELOG.md` under `## [Unreleased]` on `main`,
 ### Changed
 - Clarified metadata block parsing.
 
-## [0.2.2] - 2026-06-23
+## [0.3.0] - 2026-12-06
 ...
 ```
 
@@ -257,16 +257,16 @@ For release prep:
 4. Tag the release commit:
 
 ```bash
-git tag v0.2.3
-git push origin v0.2.3
+git tag v0.3.1
+git push origin v0.3.1
 ```
 
-Use a `release/v0.2.3` branch only when a short freeze or stabilization period is needed. In that case, do the changelog conversion on the release branch, merge it back to `main`, and tag the merged release commit.
+Use a `release/v0.3.1` branch only when a short freeze or stabilization period is needed. In that case, do the changelog conversion on the release branch, merge it back to `main`, and tag the merged release commit.
 
 ## Documentation
 
-- [Full Specification](https://github.com/embridge-foundation/embridge/blob/main/embridge_format_specifications_v0.2.2.md) - Complete format reference
-- [Example File](https://github.com/embridge-foundation/embridge/blob/main/embridge_output_demo_v0.2.2.md)
+- [Full Specification](https://github.com/embridge-foundation/embridge/blob/main/embridge_format_specifications_v0.3.0.md) - Complete format reference
+- [Example File](https://github.com/embridge-foundation/embridge/blob/main/embridge_output_demo_v0.3.0.md)
 
 ## References
 

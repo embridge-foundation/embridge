@@ -21,6 +21,7 @@ function createItem(title, completed, marker) {
     title,
     completed,
     marker,
+    attachment: null,
     fields: {},
     description: null,
     comments: [],

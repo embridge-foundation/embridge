@@ -9,6 +9,7 @@
           "title": "Fix pagination bug",
           "completed": false,
           "marker": { "type": "bullet" },
+          "attachment": null,
           "fields": { "prio": "high", "id": "abc123d" },
           "description": null,
           "comments": [

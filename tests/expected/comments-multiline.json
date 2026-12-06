@@ -9,6 +9,7 @@
           "title": "Complex feature",
           "completed": false,
           "marker": { "type": "bullet" },
+          "attachment": null,
           "fields": { "id": "def456a" },
           "description": null,
           "comments": [

@@ -79,7 +79,7 @@ Field syntax:
 - Repeated fields are interpreted as last-wins; preserve or report the earlier values in a note when relevant.
 - Whitespace is trimmed from unquoted values. Trailing commas are tolerated.
 - Values containing commas, leading/trailing spaces, or quotes must be quoted.
-- Inside quoted values, literal `"` is escaped as `""`. Consume `""` pairs left-to-right before matching a closing quote; in `"""`, the first two characters are one literal quote and the third closes the value.
+- Write each literal double quote once, in pairs. Close on the first quote after an even number of interior quotes followed by end of line or a comma then a key or end of line. Carry the count across multiline shorthand. Preserve doubled quotes literally in v0.3.0 and flag values that cannot round-trip.
 
 Description forms:
 
@@ -130,37 +130,23 @@ For `id`, accept any non-empty shape. For generated item IDs, use at least 7 low
 
 ## Attachments
 
-An attachment is a convention, not a separate syntax: a subitem whose trimmed title is exactly one Markdown link or image. Link and image destinations are literal data.
-
-```regex
-^!?\[(?:\\.|[^\]\\\n])*\]\((?:\\.|[^\)\\\n])+\)$
-```
-
-The label may be empty; the destination must contain at least one character. Escape literal `]` in labels and literal `)` in destinations.
-
-Decisive cases:
-
-| Title | Attachment? | Reason |
-|---|---:|---|
-| `[Spec](docs/spec.pdf)` | yes | exactly one link |
-| `![Shot](assets/login.png)` | yes | exactly one image |
-| `see [Spec](docs/spec.pdf)` | no | surrounding text |
-| `docs/spec.pdf` | no | bare path |
-| `[Spec](docs/spec.pdf` | no | missing closing paren |
-| `[Escaped \] title](docs/a\).pdf)` | yes | escaped bracket/paren |
-
-Checkboxed attachment subitems are still attachments; ignore checkbox state for attachment semantics. Do not add checkboxes to attachments when normalizing. Attachments do not need IDs. Metadata after an attachment subitem belongs to the attachment, not its parent.
+An item at any depth can be an attachment. Read one complete inline link or image plus optional fields. A label and bare destination each support one nested bracket or parenthesis pair. Angle brackets support spaces and deeper parentheses. Preserve destination spelling after removing Markdown escapes and angle delimiters.
 
 ```markdown
-- [ ] Write report
-id: report1
-  - [Draft](docs/report.md)
-  status: attached
+- Inspect pump
+  - ![Front](photos/pump.jpg) caption: "Front, left", cover: true
+  - [Recording](media/run 'type: video')
+  - [Guide](docs/service.pdf "Service guide")
+  pages: 12-18
 ```
 
-In this example, `status: attached` belongs to the attachment subitem, and `id: report1` belongs to `Write report`.
+Merge complete link-title metadata, then tail fields, then the block below. The last occurrence wins. Preserve ordinary tooltips and unknown keys. A malformed tail leaves the entire title as ordinary text. Use a space or comma before named fields, a comma before shorthand, and commas between fields. Inline values are one word or quoted. Quote empty values and those starting with `//`.
+
+Prefer a tail for new fields and preserve existing placement when editing. Keep multiline descriptions below. Preserve checkbox spelling and optional IDs. A single-cover view uses the first direct attachment marked `cover: true`; preserve every flag. Treat `type` as a presentation hint and keep custom values.
 
 ## List Sections & Section Metadata
+
+Write paired double quotes literally in both headings and `lists:` entries. Diagnose unpaired quotes or unmatched registry titles.
 
 - `# ` at column 0 starts a list section. Headings are optional; an implicit list exists before any heading or in heading-less files.
 - Duplicate section titles are tolerated. Prefer unique titles when creating new output.
@@ -186,15 +172,15 @@ Recommended order:
 | `lists` | Registry entries like `"Title" listid`, matched by title; duplicate titles pair by document order when unambiguous, then inline IDs as fallback. |
 | `fields` | Advertises custom keys; never required for preservation. |
 | `syntax` | `mode: marker` is default and omitted; `mode: blank-lines` is parse-critical. If `syntax:` is malformed or `mode` is unknown, default to marker and keep parsing; preserve unknown syntax keys. |
-| `format` | New declared output uses `Embridge v0.2.2`; existing declarations, including any suffix after the version, are preserved. Version shape is `v{major}.{minor}.{patch}`. |
+| `format` | New declared output uses `Embridge v0.3.0`; existing declarations, including any suffix after the version, are preserved. Version shape is `v{major}.{minor}.{patch}`. |
 
 Keys and the `format` value are case-insensitive on read. Unknown document fields are ignored semantically but preserved on edit. Existing files may carry a suffix after the version in `format:`; preserve it byte-for-byte as literal data when editing. New examples use the suffix-free form.
 
 Inline format tags are standalone single-line comments. They should be placed at the end of the file after all content, though leading boundary tags are tolerated on read:
 
 ```markdown
-<!-- format: Embridge v0.2.2 -->
-<!-- Embridge v0.2.2 -->
+<!-- format: Embridge v0.3.0 -->
+<!-- Embridge v0.3.0 -->
 ```
 
 If a file needs document fields beyond `format:`, add a full metadata block; an existing inline tag may be kept or removed. If both inline format and full metadata exist, the full block's `format:` wins.
@@ -242,7 +228,7 @@ id: abc123d
 
 <!--
 syntax: mode: blank-lines
-format: Embridge v0.2.2
+format: Embridge v0.3.0
 -->
 ```
 
@@ -254,7 +240,7 @@ format: Embridge v0.2.2
 4. Put item metadata immediately below the item it belongs to. Prefer one compact metadata line unless a multiline description is clearer.
 5. Quote metadata values containing commas, leading/trailing spaces, or quotes.
 6. Indent child markers to the parent content column.
-7. Represent attachments as subitems whose title is exactly one Markdown link or image.
+7. Write an attachment as a link or image with optional attachment fields.
 8. For round-trip-safe output, include stable IDs for non-attachment items and a final document metadata block with at least `title:` and `format:`; include `lists:` when stable list IDs matter.
 
 ## Editing & Preservation
@@ -303,30 +289,30 @@ Use this checklist for non-trivial rewrites, migrations, sync/import output, par
 - Ordered markers use `.` form and are `0` or a leading-zero-free integer; newly emitted markers have at most 9 digits.
 - Checkbox states map correctly: `[ ]`, `[x]`, `[X]`, or absent.
 - H1 section headings start at column 0.
-- Metadata belongs directly below the intended item, attachment, or section.
+- Block metadata belongs directly below its item, attachment, or section. An attachment may also carry inline fields.
 - Each item has at most one logical metadata block, ending only at a defined boundary.
 - Comment lines are detected before metadata and attach to the intended item by column fallback.
-- Values containing commas, leading/trailing spaces, or quotes are quoted and inner quotes use `""`.
+- Values containing commas, leading/trailing spaces, or quotes are quoted and inner quotes are paired and written once.
 - Descriptions using shorthand or multiline quotes close correctly; blank lines inside open quotes are preserved.
 - Nesting is based on marker indentation to the parent content column.
-- Attachment titles are exactly one Markdown link or image, with no surrounding text.
+- Attachment titles match one complete supported link or image and an optional valid tail.
 - Existing IDs are preserved unless repairing duplicate IDs; unknown fields are preserved unless the user explicitly removes them.
-- Round-trip-safe files have unique non-attachment item IDs, `title:`, a `format:` declaration, and `lists:` when stable list IDs matter. For newly created output, use `format: Embridge v0.2.2`.
+- Round-trip-safe files have unique non-attachment item IDs, `title:`, a `format:` declaration, and `lists:` when stable list IDs matter. For newly created output, use `format: Embridge v0.3.0`.
 - Document metadata is one trailing HTML comment block for new normalized output, with one property per line and exact `-->` terminator.
 - Blank-lines mode keeps metadata/comments inside the same block and preserves preamble text.
 - The output change matches the user's requested edit and leaves unrelated content intact.
 
 ## Version & Failure Handling
 
-For new files that need a format declaration, write `format: Embridge v0.2.2`. Files without a declared format can still be valid Basic Embridge.
+For new files that need a format declaration, write `format: Embridge v0.3.0`. Files without a declared format can still be valid Basic Embridge.
 
-For existing files, preserve the declared version verbatim. If a file declares an older version, edit conservatively and preserve the declaration. If a file declares a newer minor or patch version than v0.2.2, parse best-effort, warn about version uncertainty, preserve unknown data, and avoid destructive normalization. If a file declares a newer major version, report that it exceeds this skill's bundled rules and make no changes unless the user explicitly requests best-effort handling; then apply the same preservation rules. Perform migrations only on explicit user request and only using materials the user supplies in the conversation.
+For existing files, preserve the declared version verbatim. If a file declares an older version, edit conservatively and preserve the declaration. If a file declares a newer minor or patch version than v0.3.0, parse best-effort, warn about version uncertainty, preserve unknown data, and avoid destructive normalization. If a file declares a newer major version, report that it exceeds this skill's bundled rules and make no changes unless the user explicitly requests best-effort handling; then apply the same preservation rules. Perform migrations only on explicit user request and only using materials the user supplies in the conversation.
 
 For edge cases not covered by this skill, say the bundled rules do not cover the case, preserve the input verbatim where possible, and ask the user how to proceed.
 
 ## Rendering In Plain Markdown Viewers
 
-Embridge deliberately deviates from CommonMark, so valid files can look broken in generic Markdown previews: non-indented metadata lines render as paragraphs that visually split lists, `>` comments render as blockquotes, and legacy 2-space children under multi-digit ordered parents may lose their nesting. These are display artifacts; explain them instead of "fixing" the file. Do not indent metadata only to improve generic Markdown preview rendering during lossless edits.
+Embridge deliberately deviates from CommonMark, so valid files can look broken in generic Markdown previews: plain metadata can render as a continuation of an item paragraph, `>` comments render as blockquotes, and legacy 2-space children under multi-digit ordered parents may lose their nesting. These are display artifacts; explain them instead of "fixing" the file. Do not indent metadata only to improve generic Markdown preview rendering during lossless edits.
 
 ## Examples
 
@@ -343,7 +329,7 @@ Rich item:
 ```markdown
 # Backlog
 - [ ] Fix pagination bug
-"Only fails when filters contain a comma, such as ""status, owner"".", status: todo, prio: high, tags: "backend, api", assignee: Maya, id: pg7k2m1
+"Only fails when filters contain a comma, such as "status, owner".", status: todo, prio: high, tags: "backend, api", assignee: Maya, id: pg7k2m1
 > @sam [2026-07-08]: Reproduced on staging.
 >> Needs a regression case.
   - [Trace](artifacts/pagination.md)
@@ -368,7 +354,7 @@ sync: 2026-07-08T09:00:00Z
 uuid: 0188b200-0000-7000-8000-000000000000
 lists: "To-do" l1st01a, "Done" l1st02b
 fields: sprint, client
-format: Embridge v0.2.2
+format: Embridge v0.3.0
 -->
 ```
 

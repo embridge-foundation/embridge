@@ -8,6 +8,6 @@ It can include detailed notes.", prio: high, id: a1b2c3d
 Second line with more detail.
 Third line wrapping up.", status: todo, prio: high, id: x1y2z3e
 
-- [ ] Multiline with escaped quotes
-"She said ""hello"" and
-then ""goodbye"".", id: esc123d
+- [ ] Multiline with paired quotes
+"She said "hello" and
+then "goodbye".", id: esc123d

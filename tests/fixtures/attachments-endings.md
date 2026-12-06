@@ -1,0 +1,15 @@
+- [Spec](my file.pdf),
+- [Copy](my%20file.pdf)
+- [Q&A](docs/q&amp;a.pdf)
+- [**Notes**](docs/a\).pdf "Review by Friday")
+- [Plan](x "note: needs review")
+- [Plan](x),
+- [Plan](x) name: "//mirror", empty: ""
+- [Plan](x) due: next Friday
+- [Plan](x 'type: link'), "unterminated
+- [Plan](x)caption: value
+- [Plan](x) https://example.org
+- [Plan](x) "notes"
+- [Plan](docs/a((b)).pdf)
+- [Plan]()
+- [Plan][ref]

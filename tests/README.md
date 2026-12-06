@@ -1,6 +1,6 @@
 # Embridge Conformance Test Suite
 
-Test fixtures and expected parse trees for the Embridge format specification v0.2.2.
+Test fixtures and expected parse trees for the Embridge format specification v0.3.0.
 
 ## Structure
 
@@ -32,6 +32,7 @@ Every expected file follows this structure:
           "title": "string",
           "completed": "true | false | null",
           "marker": { "type": "bullet" } | { "type": "ordered", "number": N } | { "type": "none" },
+          "attachment": null | { "kind", "label", "destination", "linkTitle" },
           "fields": {},
           "description": "string | null",
           "comments": [],
@@ -53,7 +54,8 @@ Every expected file follows this structure:
 | `lists[].id` | Canonical list identity when resolved from document metadata `lists:`; falls back to inline section `id:` only where the registry cannot provide one |
 | `lists[].preamble` | Blank-lines mode only: non-item text after a heading; `null` otherwise |
 | `lists[].fields` / `lists[].description` | Section metadata (tolerated, not recommended): a metadata line or description shorthand directly after a heading, before the first item. Key present only when supplied inline |
-| `items[].title` | Item title text (after marker and optional checkbox) |
+| `items[].title` | Ordinary title, or original link/image spelling with its tail and any metadata-bearing link title removed |
+| `items[].attachment` | `null` or an object with `kind` (link/image), `label`, `destination`, and `linkTitle` (ordinary tooltip or `null`). Named fields and shorthand use the item’s existing fields and description. |
 | `items[].completed` | `true` (checked), `false` (unchecked), or `null` (no checkbox) |
 | `items[].marker` | `{"type":"bullet"}`, `{"type":"ordered","number":N}`, or `{"type":"none"}` (blank-lines mode) |
 | `items[].fields` | Object of parsed metadata key-value pairs (empty `{}` if none) |
@@ -71,7 +73,7 @@ Every expected file follows this structure:
 | `metadata-*` | Key-value fields, quoting, aliases, indentation |
 | `description-*` | Shorthand and multiline descriptions |
 | `comments-*` | Basic, threaded, multiline, subitem comments |
-| `attachments` | Link and image attachment convention |
+| `attachments*` | Link and image recognition, field placement, destination spelling, diagnostics and ownership |
 | `sections-*` | H1 list headings, implicit lists |
 | `doc-metadata-*` | Document metadata block variations |
 | `blank-lines-*` | Blank-lines mode parsing |

@@ -1,0 +1,170 @@
+{
+  "documentMetadata": null,
+  "lists": [
+    {
+      "title": null,
+      "preamble": null,
+      "items": [
+        {
+          "title": "Inspect the pump",
+          "completed": null,
+          "marker": {
+            "type": "bullet"
+          },
+          "attachment": null,
+          "fields": {},
+          "description": null,
+          "comments": [],
+          "subitems": [
+            {
+              "title": "![Pump [front]](<photos/front view.jpg>)",
+              "completed": true,
+              "marker": {
+                "type": "bullet"
+              },
+              "attachment": {
+                "kind": "image",
+                "label": "Pump [front]",
+                "destination": "photos/front view.jpg",
+                "linkTitle": null
+              },
+              "fields": {
+                "cover": "true",
+                "note": "last",
+                "caption": "The \"front\" view"
+              },
+              "description": null,
+              "comments": [
+                {
+                  "replyDepth": 1,
+                  "author": null,
+                  "timestamp": null,
+                  "text": "Check the intake"
+                }
+              ],
+              "subitems": []
+            },
+            {
+              "title": "![Side](photos/side.jpg)",
+              "completed": null,
+              "marker": {
+                "type": "bullet"
+              },
+              "attachment": {
+                "kind": "image",
+                "label": "Side",
+                "destination": "photos/side.jpg",
+                "linkTitle": null
+              },
+              "fields": {
+                "cover": "true"
+              },
+              "description": null,
+              "comments": [],
+              "subitems": []
+            },
+            {
+              "title": "[Recording](media/run (ordinary tooltip))",
+              "completed": null,
+              "marker": {
+                "type": "bullet"
+              },
+              "attachment": {
+                "kind": "link",
+                "label": "Recording",
+                "destination": "media/run",
+                "linkTitle": "ordinary tooltip"
+              },
+              "fields": {
+                "type": "video/mp4"
+              },
+              "description": "See the \"inlet\" section",
+              "comments": [],
+              "subitems": []
+            },
+            {
+              "title": "[Manual](docs/a(b).pdf)",
+              "completed": null,
+              "marker": {
+                "type": "bullet"
+              },
+              "attachment": {
+                "kind": "link",
+                "label": "Manual",
+                "destination": "docs/a(b).pdf",
+                "linkTitle": null
+              },
+              "fields": {
+                "pages": "4-7"
+              },
+              "description": "Chapter 4",
+              "comments": [],
+              "subitems": []
+            },
+            {
+              "title": "[Drawing](parts.step)",
+              "completed": null,
+              "marker": {
+                "type": "bullet"
+              },
+              "attachment": {
+                "kind": "link",
+                "label": "Drawing",
+                "destination": "parts.step",
+                "linkTitle": null
+              },
+              "fields": {
+                "type": "cad"
+              },
+              "description": null,
+              "comments": [],
+              "subitems": []
+            }
+          ]
+        },
+        {
+          "title": "[Draft](draft.pdf)",
+          "completed": null,
+          "marker": {
+            "type": "bullet"
+          },
+          "attachment": {
+            "kind": "link",
+            "label": "Draft",
+            "destination": "draft.pdf",
+            "linkTitle": null
+          },
+          "fields": {
+            "caption": "final",
+            "ref": "A"
+          },
+          "description": "First line\nwith the \"new\" note.",
+          "comments": [],
+          "subitems": []
+        }
+      ]
+    }
+  ],
+  "diagnostics": [
+    {
+      "line": 2,
+      "severity": "warning",
+      "message": "repeated metadata field 'cover'"
+    },
+    {
+      "line": 3,
+      "severity": "warning",
+      "message": "repeated metadata field 'note'"
+    },
+    {
+      "line": 9,
+      "severity": "warning",
+      "message": "repeated metadata field 'ref'"
+    },
+    {
+      "line": 9,
+      "severity": "warning",
+      "message": "repeated metadata field 'caption'"
+    }
+  ]
+}

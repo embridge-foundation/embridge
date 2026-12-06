@@ -1,5 +1,7 @@
 'use strict';
 
+const { warning } = require('./diagnostics');
+
 const SHORT_INLINE_FORMAT_RE = /^embridge\s+v\d+\.\d+\.\d+(?:,\s*.+)?$/i;
 
 function extractDocumentMetadata(markdown) {
@@ -10,6 +12,7 @@ function extractDocumentMetadata(markdown) {
   if (comments.length === 0) {
     return {
       documentMetadata: null,
+      diagnostics: [],
       skippedLines,
     };
   }
@@ -20,10 +23,13 @@ function extractDocumentMetadata(markdown) {
       skippedLines.add(line);
     }
 
-    const documentMetadata = parseDocumentMetadata(comment.content);
+    const info = { diagnostics: [], registryLine: null };
+    const firstLine = comment.startLine + (comment.startLine === comment.endLine ? 0 : 1);
+    const documentMetadata = parseDocumentMetadata(comment.content, info, firstLine);
     if (documentMetadata) {
       metadataCandidates.push({
         documentMetadata,
+        ...info,
         kind: isInlineFormatTag(comment.content) ? 'inline' : 'block',
       });
     }
@@ -34,6 +40,8 @@ function extractDocumentMetadata(markdown) {
   const selected = blockCandidate || inlineCandidate;
 
   return {
+    diagnostics: selected ? selected.diagnostics : [],
+    registryLine: selected && selected.registryLine,
     documentMetadata: selected ? selected.documentMetadata : null,
     skippedLines,
   };
@@ -137,7 +145,7 @@ function emptyDocumentMetadata() {
   };
 }
 
-function parseDocumentMetadata(content) {
+function parseDocumentMetadata(content, info = { diagnostics: [] }, firstLine = 1) {
   const trimmed = content.trim();
   const result = emptyDocumentMetadata();
   let recognized = false;
@@ -148,7 +156,7 @@ function parseDocumentMetadata(content) {
     return result;
   }
 
-  for (const rawLine of trimmed.split(/\r?\n/)) {
+  for (const [index, rawLine] of content.split(/\r?\n/).entries()) {
     const line = rawLine.trim();
     if (!line) continue;
 
@@ -168,7 +176,10 @@ function parseDocumentMetadata(content) {
       result.uuid = value;
       recognized = true;
     } else if (key === 'lists') {
-      result.lists = parseLists(value);
+      const registry = parseLists(value);
+      info.registryLine = firstLine + index;
+      if (!registry.complete) info.diagnostics.push(warning(info.registryLine, 'malformed lists registry entry'));
+      result.lists = registry.entries.length ? registry.entries : null;
       recognized = true;
     } else if (key === 'fields') {
       result.fields = parseFields(value);
@@ -199,19 +210,20 @@ function parseSyntax(value) {
 }
 
 function parseLists(value) {
-  const lists = [];
-  const re = /"((?:[^"]|"")*)"\s*([^\s,]+)/g;
-  let match;
-  while ((match = re.exec(value)) !== null) {
-    lists.push({
-      title: match[1].replace(/""/g, '"'),
-      id: match[2],
-    });
+  const entries = [];
+  const pair = /\s*"((?:[^"]|"[^"]*")*?)"\s+([^\s,"]+)\s*(?:,(?=\s*")|$)/y;
+  let index = 0;
+  while (index < value.length) {
+    const match = pair.exec(value);
+    if (!match) break;
+    entries.push({ title: match[1], id: match[2] });
+    index = pair.lastIndex;
   }
-  return lists.length > 0 ? lists : null;
+  return { entries, complete: entries.length > 0 && index === value.length };
 }
 
 module.exports = {
   extractDocumentMetadata,
   parseDocumentMetadata,
+  parseLists,
 };

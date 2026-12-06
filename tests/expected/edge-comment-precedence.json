@@ -9,6 +9,7 @@
           "title": "Item with comment that looks like metadata",
           "completed": false,
           "marker": { "type": "bullet" },
+          "attachment": null,
           "fields": { "id": "abc123d" },
           "description": null,
           "comments": [
@@ -25,6 +26,7 @@
           "title": "Item where bare name is not author",
           "completed": false,
           "marker": { "type": "bullet" },
+          "attachment": null,
           "fields": { "id": "def456a" },
           "description": null,
           "comments": [

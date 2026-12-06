@@ -1,6 +1,6 @@
 {
   "name": "embridge",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "CLI and parser for validating Embridge Markdown files",
   "type": "commonjs",
   "main": "src/index.js",
@@ -15,7 +15,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node test/conformance.test.js && node test/release-consistency.test.js && node test/cli.test.js && node test/markdown-writer.test.js",
+    "test": "node test/conformance.test.js && node test/release-consistency.test.js && node test/cli.test.js && node test/markdown-writer.test.js && node test/attachments.test.js",
     "check": "node bin/embridge-parse.js --check ../../tests/fixtures ../../tests/expected"
   },
   "repository": {

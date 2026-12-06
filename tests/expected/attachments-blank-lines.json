@@ -1,0 +1,66 @@
+{
+  "documentMetadata": {
+    "title": null,
+    "sync": null,
+    "uuid": null,
+    "lists": null,
+    "fields": null,
+    "syntax": {
+      "mode": "blank-lines"
+    },
+    "format": "Embridge v0.3.0"
+  },
+  "lists": [
+    {
+      "title": "Inspections",
+      "preamble": null,
+      "items": [
+        {
+          "title": "[Plan](<files/inspection plan.md>)",
+          "completed": null,
+          "marker": {
+            "type": "none"
+          },
+          "attachment": {
+            "kind": "link",
+            "label": "Plan",
+            "destination": "files/inspection plan.md",
+            "linkTitle": null
+          },
+          "fields": {
+            "type": "file"
+          },
+          "description": null,
+          "comments": [],
+          "subitems": []
+        },
+        {
+          "title": "![Image](scan.jpg)",
+          "completed": false,
+          "marker": {
+            "type": "none"
+          },
+          "attachment": {
+            "kind": "image",
+            "label": "Image",
+            "destination": "scan.jpg",
+            "linkTitle": null
+          },
+          "fields": {
+            "caption": "Scan after repair"
+          },
+          "description": null,
+          "comments": [],
+          "subitems": []
+        }
+      ]
+    }
+  ],
+  "diagnostics": [
+    {
+      "line": 6,
+      "severity": "warning",
+      "message": "repeated metadata field 'caption'"
+    }
+  ]
+}

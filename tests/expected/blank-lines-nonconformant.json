@@ -21,6 +21,7 @@
           "marker": {
             "type": "none"
           },
+          "attachment": null,
           "fields": {},
           "description": null,
           "comments": [],
@@ -32,6 +33,7 @@
           "marker": {
             "type": "none"
           },
+          "attachment": null,
           "fields": {
             "prio": "high",
             "status": "open"

@@ -81,8 +81,9 @@ const tree = parseEmbridge(markdown, { sourceName: "file.md" });
 const roundtripMarkdown = stringifyEmbridge(tree);
 ```
 
-The parser result includes `documentMetadata`, parsed `lists`, and
-`diagnostics`.
+The parser reads v0.3.0 and returns `documentMetadata`, `lists`, and `diagnostics`. Each item has `attachment: null` or an object with `kind`, `label`, `destination`, and `linkTitle`. Merged attachment fields appear in `item.fields`, and shorthand appears in `item.description`.
+
+The writer emits attachment fields in a tail and keeps multiline descriptions below. For declared v0.2.x and earlier files it keeps attachment fields below the link. It reports an error for quotes that cannot round-trip. Parsing uses v0.3.0 quote rules even for older declarations. To migrate v0.2.2 doubled quotes, decode them using the old rules first.
 
 ## Format Documentation
 

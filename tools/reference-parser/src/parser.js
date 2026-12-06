@@ -1,13 +1,14 @@
 'use strict';
 
 const { createDocument, createList, createItem } = require('./ast');
+const { detectAttachment } = require('./attachment');
 const { warning } = require('./diagnostics');
 const { extractDocumentMetadata } = require('./document-metadata');
 const { parseCommentLine, appendOrAddComment } = require('./comments');
 const {
   parseMetadataLine,
   hasAnyKeyValue,
-  descriptionFromFields,
+  scanQuotedLine,
   isDescriptionKey,
 } = require('./metadata');
 
@@ -24,17 +25,24 @@ function parseEmbridge(markdown, options) {
   if (mode === 'blank-lines') parseBlankLinesMode(lines, state);
   else parseMarkerMode(lines, state);
 
-  resolveListRegistry(document);
+  document.diagnostics.push(...metadataInfo.diagnostics);
+  resolveListRegistry(document, metadataInfo.registryLine);
 
   return document;
 }
 
-function resolveListRegistry(document) {
+function resolveListRegistry(document, registryLine) {
   const registry = document.documentMetadata && document.documentMetadata.lists;
   if (!registry || registry.length === 0) return;
 
   const entriesByTitle = groupByTitle(registry);
   const listsByTitle = groupByTitle(document.lists);
+
+  for (const title of entriesByTitle.keys()) {
+    if (!listsByTitle.has(title)) {
+      document.diagnostics.push(warning(registryLine, `registry title '${title}' has no matching heading`));
+    }
+  }
 
   for (const [title, lists] of listsByTitle.entries()) {
     if (title === null) continue;
@@ -88,6 +96,13 @@ function createState(document, skippedLines) {
   };
 }
 
+function headingList(state, title, lineNo) {
+  if ((title.match(/"/g) || []).length % 2) {
+    state.document.diagnostics.push(warning(lineNo, 'unpaired double quote in list title'));
+  }
+  return createList(title);
+}
+
 function parseMarkerMode(lines, state) {
   for (let index = 0; index < lines.length; index += 1) {
     const lineNo = index + 1;
@@ -102,7 +117,7 @@ function parseMarkerMode(lines, state) {
 
     const heading = line.match(/^# (.+)$/);
     if (heading) {
-      state.currentList = createList(heading[1].trim());
+      state.currentList = headingList(state, heading[1].trim(), lineNo);
       state.document.lists.push(state.currentList);
       state.itemStack = [];
       state.sectionMetaEligible = true;
@@ -199,7 +214,7 @@ function parseBlankLinesMode(lines, state) {
 
     const heading = line.match(/^# (.+)$/);
     if (heading) {
-      state.currentList = createList(heading[1].trim());
+      state.currentList = headingList(state, heading[1].trim(), lineNo);
       state.currentList.preamble = [];
       state.document.lists.push(state.currentList);
       state.itemStack = [];
@@ -365,6 +380,19 @@ function addItem(state, token, lineNo) {
 
   const item = createItem(token.title, token.completed, token.marker);
 
+  const detected = detectAttachment(token.title);
+  if (detected && detected.problem) {
+    state.document.diagnostics.push(warning(lineNo, `malformed attachment fields: ${detected.problem}; kept as a title`));
+  } else if (detected) {
+    item.title = detected.title;
+    item.attachment = detected.attachment;
+    const options = { mergeFields: true, trackItemIds: true };
+    for (const part of detected.parts) {
+      if (part.shorthand !== null) applyDescription(state, item, { value: part.shorthand }, lineNo, options);
+      applyFields(state, item, part.metadata, lineNo, options);
+    }
+  }
+
   while (state.itemStack.length > 0 && state.itemStack[state.itemStack.length - 1].indent >= token.indent) {
     state.itemStack.pop();
   }
@@ -417,26 +445,28 @@ function applyMetadata(state, target, raw, lineNo, options) {
     return;
   }
 
+  applyFields(state, target, result, lineNo, options);
+}
+
+function applyFields(state, target, result, lineNo, options) {
+  const fields = result.fields;
+  for (const problem of result.problems) state.document.diagnostics.push(warning(lineNo, problem));
   recordRepeatedMetadataFields(state, target, fields, result.repeatedKeys, lineNo);
   assignFields(target, fields, options);
-  const description = descriptionFromFields(fields);
+  const description = result.description;
   if (description !== null) target.description = description;
   if (options && options.trackItemIds) recordDuplicateItemId(state, target, fields, lineNo);
   recordUnparsedMetadataTail(state, result, lineNo);
 }
 
 function applyDescription(state, target, result, lineNo, options) {
+  if (result.problem) state.document.diagnostics.push(warning(lineNo, result.problem));
   if (target.description != null) {
     state.document.diagnostics.push(warning(lineNo, "repeated metadata field 'description'"));
   }
   target.description = result.value;
   if (result.trailingMeta) {
-    const metadata = parseMetadataLine(result.trailingMeta);
-    const fields = metadata.fields;
-    recordRepeatedMetadataFields(state, target, fields, metadata.repeatedKeys, lineNo);
-    if (Object.keys(fields).length > 0) assignFields(target, fields, options);
-    if (options && options.trackItemIds) recordDuplicateItemId(state, target, fields, lineNo);
-    recordUnparsedMetadataTail(state, metadata, lineNo);
+    applyMetadata(state, target, result.trailingMeta, result.endIndex + 1, options);
   }
 }
 
@@ -471,45 +501,26 @@ function assignFields(target, fields, options) {
 }
 
 function readDescription(lines, startIndex, skippedLines) {
-  let lineIndex = startIndex;
-  let line = lines[lineIndex];
-  let pos = line.indexOf('"') + 1;
-  let value = '';
-
-  while (lineIndex < lines.length) {
-    if (skippedLines.has(lineIndex + 1)) break;
-    line = lines[lineIndex];
-
-    while (pos < line.length) {
-      const ch = line[pos];
-      if (ch === '"' && line[pos + 1] === '"') {
-        value += '"';
-        pos += 2;
-      } else if (ch === '"') {
-        const trailing = line.slice(pos + 1).trim();
-        return {
-          value,
-          trailingMeta: trailing.replace(/^,\s*/, '') || null,
-          endIndex: lineIndex,
-        };
-      } else {
-        value += ch;
-        pos += 1;
-      }
-    }
-
-    lineIndex += 1;
-    if (lineIndex < lines.length && !skippedLines.has(lineIndex + 1)) {
-      value += '\n';
-      pos = 0;
-    }
+  const first = lines[startIndex].indexOf('"') + 1;
+  let odd = false;
+  let recovery = null;
+  let index = startIndex;
+  function descriptionAt(endIndex, end, problem) {
+    const content = lines.slice(startIndex, endIndex + 1);
+    content[content.length - 1] = content[content.length - 1].slice(0, end);
+    content[0] = content[0].slice(first);
+    const trailing = lines[endIndex].slice(end + 1).trim();
+    return { value: content.join('\n'), trailingMeta: trailing.replace(/^,\s*/, ''), endIndex, problem };
   }
-
-  return {
-    value,
-    trailingMeta: null,
-    endIndex: Math.max(startIndex, lineIndex - 1),
-  };
+  while (index < lines.length && !skippedLines.has(index + 1)) {
+    const scan = scanQuotedLine(lines[index], index === startIndex ? first : 0, odd);
+    if (scan.close >= 0) return descriptionAt(index, scan.close);
+    if (!recovery && scan.recovery >= 0) recovery = { index, end: scan.recovery };
+    odd = scan.odd;
+    index++;
+  }
+  if (recovery) return descriptionAt(recovery.index, recovery.end, 'unpaired quote in description');
+  return descriptionAt(index - 1, lines[index - 1].length, 'unterminated quoted description');
 }
 
 function recordDuplicateItemId(state, item, fields, lineNo) {

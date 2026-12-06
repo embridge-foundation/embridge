@@ -1,5 +1,9 @@
 'use strict';
 
+const { isDescriptionKey, scanQuotedLine } = require('./metadata');
+const { detectAttachment } = require('./attachment');
+const { parseLists } = require('./document-metadata');
+
 function stringifyEmbridge(document) {
   if (!document || typeof document !== 'object') {
     throw new Error('Expected a parser JSON object');
@@ -11,9 +15,11 @@ function stringifyEmbridge(document) {
     ? document.documentMetadata.lists
     : [];
 
+  const format = document.documentMetadata && document.documentMetadata.format;
+  const legacyFormat = /^embridge\s+v0\.[012]\.\d+\b/i.test(format || '');
   for (const list of lists) {
     if (lines.length > 0 && lines[lines.length - 1] !== '') lines.push('');
-    writeList(lines, list || {}, registry);
+    writeList(lines, list || {}, registry, legacyFormat);
   }
 
   const metadataLines = formatDocumentMetadata(document.documentMetadata);
@@ -25,8 +31,9 @@ function stringifyEmbridge(document) {
   return `${lines.join('\n')}\n`;
 }
 
-function writeList(lines, list, registry) {
+function writeList(lines, list, registry, legacyFormat) {
   if (list.title !== null && list.title !== undefined) {
+    checkListTitle(list.title);
     lines.push(`# ${String(list.title)}`);
   }
 
@@ -46,18 +53,69 @@ function writeList(lines, list, registry) {
   }
 
   const items = Array.isArray(list.items) ? list.items : [];
-  for (const item of items) writeItem(lines, item || {}, 0);
+  for (const item of items) writeItem(lines, item || {}, 0, legacyFormat);
 }
 
-function writeItem(lines, item, indent) {
+function writeItem(lines, item, indent, legacyFormat) {
   const prefix = itemPrefix(item);
-  lines.push(`${spaces(indent)}${prefix.full}${String(item.title || '')}`);
-  writeMetadataLines(lines, spaces(indent), item.description, item.fields || {});
+  const itemLine = spaces(indent) + prefix.full;
+  if (item.attachment && !legacyFormat) {
+    writeAttachment(lines, itemLine, item, spaces(indent));
+  } else {
+    const title = item.attachment ? attachmentLink(item.attachment) : String(item.title || '');
+    lines.push(itemLine + title);
+    writeMetadataLines(lines, spaces(indent), item.description, item.fields || {});
+  }
   writeComments(lines, item.comments || [], indent);
 
   const childIndent = indent + prefix.marker.length;
   const subitems = Array.isArray(item.subitems) ? item.subitems : [];
-  for (const subitem of subitems) writeItem(lines, subitem || {}, childIndent);
+  for (const subitem of subitems) writeItem(lines, subitem || {}, childIndent, legacyFormat);
+}
+
+function attachmentLink(attachment) {
+  const { kind, label, destination, linkTitle } = attachment;
+  if (!['link', 'image'].includes(kind) || typeof label !== 'string' || !destination ||
+      typeof destination !== 'string' || /[\r\n]/.test(label + destination + (linkTitle || ''))) {
+    throw new Error('Expected a single-line attachment label, destination and optional tooltip');
+  }
+  const escapedLabel = label.replace(/[\\[\]]/g, '\\$&');
+  let path = destination.replace(/\\/g, '\\\\');
+  if (/[\s()<>]/.test(path)) path = '<' + path.replace(/>/g, '\\>') + '>';
+  let tooltip = '';
+  if (linkTitle != null) tooltip = ' "' + linkTitle.replace(/["\\]/g, '\\$&') + '"';
+  const link = `${kind === 'image' ? '!' : ''}[${escapedLabel}](${path}${tooltip})`;
+  const parsed = detectAttachment(link);
+  if (!parsed || !parsed.attachment || parsed.attachment.destination !== destination ||
+      parsed.attachment.label !== label || parsed.attachment.linkTitle !== (linkTitle ?? null)) {
+    throw new Error('Attachment cannot round-trip. Check the destination and whether the tooltip reads as metadata.');
+  }
+  return link;
+}
+
+const ATTACHMENT_ORDER = ['caption', 'cover', 'type', 'description',
+  'status', 'prio', 'tags', 'assignee', 'created', 'updated', 'on', 'due'];
+
+function attachmentFieldRank(key) {
+  if (key.toLowerCase() === 'id') return ATTACHMENT_ORDER.length + 1;
+  const rank = ATTACHMENT_ORDER.indexOf(isDescriptionKey(key) ? 'description' : key.toLowerCase());
+  return rank < 0 ? ATTACHMENT_ORDER.length : rank;
+}
+
+function writeAttachment(lines, prefix, item, indent) {
+  let link = attachmentLink(item.attachment);
+  const fields = item.fields || {};
+  const keys = Object.keys(fields);
+  const lastNamed = keys.filter(isDescriptionKey).pop();
+  const shorthand = item.description != null && (!lastNamed || fields[lastNamed] !== item.description);
+  // A later shorthand may override a named description. Keep both in source order.
+  const below = shorthand && (lastNamed || item.description.includes('\n'));
+  if (shorthand && !below) link += ', ' + quoteMultilineValue(item.description);
+  const sortedKeys = keys.sort((a, b) => attachmentFieldRank(a) - attachmentFieldRank(b));
+  const tail = sortedKeys.map(key => `${key}: ${formatMetadataValue(fields[key], true)}`).join(', ');
+  if (tail) link += (shorthand && !below ? ', ' : ' ') + tail;
+  lines.push(prefix + link);
+  if (below) lines.push(indent + quoteMultilineValue(item.description));
 }
 
 function itemPrefix(item) {
@@ -85,9 +143,9 @@ function checkboxPrefix(completed) {
 
 function writeMetadataLines(lines, indent, description, fields) {
   const keys = Object.keys(fields || {});
-  const hasDescriptionField = keys.some(isDescriptionKey);
+  const lastNamed = keys.filter(isDescriptionKey).pop();
 
-  if (description !== null && description !== undefined && !hasDescriptionField) {
+  if (description !== null && description !== undefined && !lastNamed) {
     const fieldText = formatFields(fields);
     const descriptionText = quoteMultilineValue(description);
     lines.push(`${indent}${fieldText ? `${descriptionText}, ${fieldText}` : descriptionText}`);
@@ -96,6 +154,9 @@ function writeMetadataLines(lines, indent, description, fields) {
 
   const fieldText = formatFields(fields);
   if (fieldText) lines.push(`${indent}${fieldText}`);
+  if (lastNamed && description != null && fields[lastNamed] !== description) {
+    lines.push(indent + quoteMultilineValue(description));
+  }
 }
 
 function formatFields(fields) {
@@ -104,22 +165,27 @@ function formatFields(fields) {
     .join(', ');
 }
 
-function formatMetadataValue(value) {
+function formatMetadataValue(value, inline = false) {
   const text = value === null || value === undefined ? '' : String(value);
-  if (needsQuotes(text)) return `"${escapeQuotedValue(text)}"`;
+  if (/[\r\n]/.test(text)) throw new Error('A named field must fit on one line');
+  if (text === '' || /[",]/.test(text) || /^\s|\s$/.test(text) ||
+      (inline && (/\s/.test(text) || text.startsWith('//')))) return quoteMultilineValue(text);
   return text;
 }
 
 function quoteMultilineValue(value) {
-  return `"${escapeQuotedValue(String(value))}"`;
-}
-
-function needsQuotes(value) {
-  return value === '' || /[,"\n]/.test(value) || /^\s|\s$/.test(value);
-}
-
-function escapeQuotedValue(value) {
-  return value.replace(/"/g, '""');
+  const quoted = '"' + value + '"';
+  const lines = quoted.split('\n');
+  let odd = false;
+  for (const [index, line] of lines.entries()) {
+    const scan = scanQuotedLine(line, index ? 0 : 1, odd);
+    if (scan.close >= 0) {
+      if (index === lines.length - 1 && scan.close === line.length - 1 && !quoted.includes('\r')) return quoted;
+      break;
+    }
+    odd = scan.odd;
+  }
+  throw new Error('Metadata value cannot round-trip. Revise unpaired or ambiguous double quotes.');
 }
 
 function writeComments(lines, comments, indent) {
@@ -151,7 +217,13 @@ function formatDocumentMetadata(metadata) {
   if (metadata.sync) lines.push(`sync: ${metadata.sync}`);
   if (metadata.uuid) lines.push(`uuid: ${metadata.uuid}`);
   if (Array.isArray(metadata.lists) && metadata.lists.length > 0) {
-    lines.push(`lists: ${metadata.lists.map(formatListRegistryEntry).join(', ')}`);
+    const value = metadata.lists.map(formatListRegistryEntry).join(', ');
+    const parsed = parseLists(value);
+    if (!parsed.complete || parsed.entries.length !== metadata.lists.length ||
+        parsed.entries.some((entry, i) => entry.title !== metadata.lists[i].title || entry.id !== metadata.lists[i].id)) {
+      throw new Error('List registry cannot round-trip. Check title quotes and IDs.');
+    }
+    lines.push(`lists: ${value}`);
   }
   if (Array.isArray(metadata.fields) && metadata.fields.length > 0) {
     lines.push(`fields: ${metadata.fields.join(', ')}`);
@@ -164,15 +236,18 @@ function formatDocumentMetadata(metadata) {
 }
 
 function formatListRegistryEntry(entry) {
-  return `"${escapeQuotedValue(String(entry.title || ''))}" ${entry.id || ''}`.trim();
+  checkListTitle(entry.title);
+  return `"${entry.title}" ${entry.id}`;
+}
+
+function checkListTitle(title) {
+  if (/[\r\n]/.test(title) || (String(title).match(/"/g) || []).length % 2) {
+    throw new Error('List title must fit on one line and contain paired double quotes');
+  }
 }
 
 function registryHasList(registry, list) {
   return registry.some((entry) => entry.title === list.title && entry.id === list.id);
-}
-
-function isDescriptionKey(key) {
-  return ['description', 'desc', 'descr'].includes(String(key || '').toLowerCase());
 }
 
 function spaces(count) {

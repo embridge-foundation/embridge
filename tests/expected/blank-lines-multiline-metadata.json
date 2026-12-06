@@ -21,6 +21,7 @@
           "marker": {
             "type": "none"
           },
+          "attachment": null,
           "fields": {
             "ref": "A",
             "prio": "high"
@@ -35,6 +36,7 @@
           "marker": {
             "type": "none"
           },
+          "attachment": null,
           "fields": {
             "prio": "low"
           },

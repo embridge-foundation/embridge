@@ -9,6 +9,7 @@
           "title": "Main task",
           "completed": false,
           "marker": { "type": "bullet" },
+          "attachment": null,
           "fields": { "prio": "high", "id": "a1b2c3d" },
           "description": null,
           "comments": [
@@ -24,6 +25,7 @@
               "title": "Subtask one",
               "completed": false,
               "marker": { "type": "bullet" },
+              "attachment": null,
               "fields": { "id": "x1y2z3e" },
               "description": null,
               "comments": [
@@ -40,6 +42,7 @@
               "title": "Subtask two",
               "completed": false,
               "marker": { "type": "bullet" },
+              "attachment": null,
               "fields": { "id": "w4v5u6f" },
               "description": null,
               "comments": [

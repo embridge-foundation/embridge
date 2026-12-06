@@ -19,6 +19,7 @@
           "title": "Buy apples",
           "completed": false,
           "marker": { "type": "bullet" },
+          "attachment": null,
           "fields": { "id": "abc123d" },
           "description": null,
           "comments": [],

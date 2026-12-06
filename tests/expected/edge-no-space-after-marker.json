@@ -9,6 +9,7 @@
           "title": "Valid item after invalid ones",
           "completed": false,
           "marker": { "type": "bullet" },
+          "attachment": null,
           "fields": {},
           "description": null,
           "comments": [],

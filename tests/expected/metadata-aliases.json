@@ -9,6 +9,7 @@
           "title": "Task with all aliases",
           "completed": false,
           "marker": { "type": "bullet" },
+          "attachment": null,
           "fields": {
             "priority": "high",
             "owner": "@alice",
@@ -28,6 +29,7 @@
           "title": "Another with aliases",
           "completed": false,
           "marker": { "type": "bullet" },
+          "attachment": null,
           "fields": {
             "descr": "Longer description",
             "assigned": "@bob",
@@ -44,6 +46,7 @@
           "title": "Hyphenated on-date alias",
           "completed": false,
           "marker": { "type": "bullet" },
+          "attachment": null,
           "fields": {
             "on-date": "2025-01-16",
             "id": "ghi789a"

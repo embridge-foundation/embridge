@@ -11,9 +11,10 @@ Check offset calculation.", created: 2025-01-15, id: f8g9h0q
 >> @bob [2025-01-16]: Can you push a fix today?
 >> @alice [2025-01-17]: Done, see commit abc123
 > verified fix works
-  - [Bug screenshot](assets/pagination-page2.png)
-  - [Repro video](media/pagination-bug.mp4)
-  - ![Offset calculation notes](assets/pagination-offset.png)
+  - [Bug screenshot](assets/pagination-page2.png) caption: "Page 2, before the fix", cover: true
+  - [Repro video](media/pagination-bug.mp4 'type: video')
+  - ![Offset calculation notes](assets/pagination-offset.png "Offset diagram")
+  caption: Expected offset after page one
 - Update dependencies
 status: todo, created: 2025-01-15
 > waiting for security audit to complete
@@ -42,5 +43,5 @@ title: Project title
 sync: 2025-01-15T09:00:00-05:00
 uuid: 0188b200-0000-7000-8000-000000000000
 lists: "In progress" z8c4r6d, "To-do" w7q2e1b, "Backlog" p3k9x2a, "Done" t5y6u7e
-format: Embridge v0.2.2, github.com/embridge-foundation/embridge
+format: Embridge v0.3.0, github.com/embridge-foundation/embridge
 -->

@@ -1,0 +1,71 @@
+{
+  "documentMetadata": {
+    "title": null,
+    "sync": null,
+    "uuid": null,
+    "lists": [
+      {
+        "title": "Review \"A\"",
+        "id": "review1"
+      }
+    ],
+    "fields": null,
+    "syntax": null,
+    "format": "Embridge v0.3.0"
+  },
+  "lists": [
+    {
+      "title": "Review \"A\"",
+      "preamble": null,
+      "items": [
+        {
+          "title": "Read the manual",
+          "completed": null,
+          "marker": {
+            "type": "bullet"
+          },
+          "attachment": null,
+          "fields": {
+            "ref": "\"A\""
+          },
+          "description": "The \"front\nview\" shows the motor.",
+          "comments": [],
+          "subitems": []
+        },
+        {
+          "title": "Check legacy spelling",
+          "completed": null,
+          "marker": {
+            "type": "bullet"
+          },
+          "attachment": null,
+          "fields": {
+            "caption": "The \"\"front\"\" view",
+            "size": "24″"
+          },
+          "description": null,
+          "comments": [],
+          "subitems": []
+        },
+        {
+          "title": "Check the plan",
+          "completed": null,
+          "marker": {
+            "type": "bullet"
+          },
+          "attachment": null,
+          "fields": {},
+          "description": null,
+          "comments": [],
+          "subitems": []
+        }
+      ],
+      "fields": {
+        "note": "She said \"yes\", then left",
+        "label": ""
+      },
+      "id": "review1"
+    }
+  ],
+  "diagnostics": []
+}

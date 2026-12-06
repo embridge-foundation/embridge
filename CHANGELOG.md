@@ -5,6 +5,23 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-06
+
+- Readers recognize attachments at any item depth. `[Plan](x) due: Friday`
+  now parses as an attachment, and a tooltip such as `"status: draft"` can
+  become a field. Metadata merges from the tooltip, inline tail, and block
+  below, with later sources winning. A malformed tail preserves the whole
+  title as an ordinary item and discards all inline attachment metadata.
+- Added attachment fields `caption`, `cover`, and `type`. Parser JSON exposes the link kind, label, destination, and ordinary tooltip in `attachment`, or `null` on other items.
+- **Quote compatibility.** Write literal double quotes once, in pairs. Convert
+  legacy doubled quotes in values and `lists:` entries using v0.2.2 rules before
+  upgrading the reference parser. It applies v0.3.0 quote rules even to files
+  declared as v0.2.2, which can change values or break list ID matching.
+- **Known limitation.** A quoted value or list title with an odd number of
+  double quotes, such as `5" tall`, cannot be written. Readers warn and the
+  reference writer reports an error. Use a typographic mark (`5″`) instead.
+- Clarified relative destination handling and how metadata renders inside Markdown list paragraphs.
+
 ## [0.2.2] - 2026-06-23
 
 - Added reader tolerance for consecutive item/subitem metadata lines, including
