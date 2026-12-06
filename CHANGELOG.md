@@ -5,6 +5,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Clarified how applications can handle files that declare an older version.
+
 ## [0.3.0] - 2026-12-06
 
 - Readers recognize attachments at any item depth. `[Plan](x) due: Friday`

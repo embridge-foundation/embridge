@@ -159,6 +159,8 @@ When present, the version number MUST use semantic versioning in the form `v{maj
 
 Parsers MAY parse files without a declared version using their current supported Embridge version. For versioned files, parsers SHOULD attempt best-effort parsing and warn on newer minor versions, and SHOULD reject newer major versions with a clear diagnostic unless explicitly configured for best-effort import.
 
+A declared version identifies the rules the file was written for. Applications can use those rules when they support them. Before applying newer rules that may change the meaning of an older file, applications should explain the version difference and offer the user a choice to upgrade or leave the file unopened. An upgrade should convert affected syntax before changing the version declaration. If a safe conversion is unavailable, the application can leave the file as it is and explain what needs review.
+
 ---
 
 ## Syntax and File Structure
